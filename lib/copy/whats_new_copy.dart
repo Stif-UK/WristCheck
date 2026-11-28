@@ -5,22 +5,19 @@ class WhatsNewCopy{
 
   static String getLatestVersionCopy(){
     return
-        "### Version 2.0.0 \n"
+        "### Version 2.1.0 \n"
         "\n"
-            "## Welcome to WristTrack 2.0!\n"
-            "This represents the biggest update to WristTrack since launching over three years ago.\n"
-            "* New account & cloud sync system - login to WristTrack to sync your watch data, images and accuracy measurements across devices.\n"
-            "* Data remains local-first (so your app will still work offline), but now updates data between devices automatically, in real time.\n"
-            "* Improved iPad and Tablet support\n"
-            "* Biometric Login added - off by default, but if you want to lock down the app you can enable fingerprint/face login via Privacy settings\n"
-            "* Image gallery view now shows all images, not just the primary image of each watch\n"
-            "* 'Luxury' added to Category list\n"
-            "* Turkish Lira to currency list\n"
-            "* Slight animation added to the watchbox views (can be disabled in settings)\n"
-            "* [Pro] Moonphase calculator now shows days since last new moon\n"
-            "* [Pro] GMT system overhauled - search by location and save multiple timezones for reference\n"
-            "* Improvement: Charts in Wrist Recap show an 'expand' icon which increases the chart size when pressed\n"
-            "* Bug Fix: Colour charts now resize gracefully based on the number of data points\n"
+            "An evolution on version 2.0, this update focuses on bug fixes and minor improvements\n"
+            "* Improved data sync speed - initial syncs should be faster, especially for users with lots of images\n"
+            "* Improved use of screen space on tablets and foldables\n"
+            "* Multiple different chart types can now be selected for all chart types\n"
+            "* Where charts are based on partial data (i.e. fields not complete for all watches in filter) this is highlighted\n"
+            "* Improved colour chart in Collection Stats to resize gracefully, and added chart to Wrist Recap\n"
+            "* Improvement: Watchbox header now hides on scroll\n"
+            "* Improvement: [Pro] GMT records can now be re-ordered\n"
+            "* Improvement: Sync status page added in App Data menu, showing current database sync status, along with all possible statuses\n"
+            "* Bug Fix: Back gesture navigation works again on watch view\n"
+            "* Bug Fix: Fixed an issue preventing watches being tracked via the calendar view for some users\n"
             "";
 
   }
@@ -35,6 +32,21 @@ class WhatsNewCopy{
             physics: ClampingScrollPhysics(),
               data:
                   "## Latest Version:\n"
+                      "### Version 2.1.0 \n"
+                      "\n"
+                      "An evolution on version 2.0, this update focuses on bug fixes and minor improvements\n"
+                      "* Improved data sync speed - initial syncs should be faster, especially for users with lots of images\n"
+                      "* Improved use of screen space on tablets and foldables\n"
+                      "* Multiple different chart types can now be selected for all chart types\n"
+                      "* Where charts are based on partial data (i.e. fields not complete for all watches in filter) this is highlighted\n"
+                      "* Improved colour chart in Collection Stats to resize gracefully, and added chart to Wrist Recap\n"
+                      "* Improvement: Watchbox header now hides on scroll\n"
+                      "* Improvement: [Pro] GMT records can now be re-ordered\n"
+                      "* Improvement: Sync status page added in App Data menu, showing current database sync status, along with all possible statuses\n"
+                      "* Bug Fix: Back gesture navigation works again on watch view\n"
+                      "* Bug Fix: Fixed an issue preventing watches being tracked via the calendar view for some users\n"
+                      "---\n\n"
+
                       "### Version 2.0.0 \n"
                       "\n"
                       "This represents the biggest update to WristTrack since launching over three years ago.\n"
