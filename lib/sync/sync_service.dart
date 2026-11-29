@@ -313,6 +313,7 @@ class SyncService {
     required String storageFileName,
     required File localFile,
   }) async {
+    await ImagesUtil.ensureImageWithinSizeLimit(localFile);
     final storagePath = '$userId/$watchId/$storageFileName';
     const int maxAttempts = 2;
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {

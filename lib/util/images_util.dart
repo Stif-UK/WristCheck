@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui' as ui;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:image/image.dart' as img;
 import 'package:wristcheck/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +58,11 @@ class OrphanedImageRelinkResult {
 }
 
 class ImagesUtil {
+  /// Target maximum file size kept safely below Supabase's 5 MB rejection threshold.
+  static const int maxImageSizeBytes = 4900000;
+  static const int maxImageDimension = 2048;
+  static const int maxAvatarDimension = 1024;
+
   static String? appDocsPath;
   static final Map<String, File?> _imageFileCache = {};
 
@@ -212,7 +219,9 @@ class ImagesUtil {
   static pickAndSaveImage({
     required ImageSource source,
     required Watches currentWatch,
-    required int index
+    required int index,
+    int maxWidth = maxImageDimension,
+    int maxHeight = maxImageDimension,
   }) async {
     return await BiometricLockWrapper.suppressLockDuring(() async {
       try {
@@ -220,14 +229,19 @@ class ImagesUtil {
         if (image == null) return null;
 
         final imageTemporary = File(image.path);
-        var croppedImage = await ImagesUtil.cropImage(imageTemporary);
-        File returnImage;
-        if(croppedImage == null){
+        var croppedImage = await ImagesUtil.cropImage(
+          imageTemporary,
+          maxWidth: maxWidth,
+          maxHeight: maxHeight,
+        );
+        if (croppedImage == null) {
           return null;
-        } else{
-          returnImage = File(croppedImage.path);
-          await ImagesUtil.saveImage(croppedImage.path, currentWatch, index);
-
+        } else {
+          final returnImage = await ensureImageWithinSizeLimit(
+            File(croppedImage.path),
+            maxDimension: maxWidth > maxHeight ? maxWidth : maxHeight,
+          );
+          await ImagesUtil.saveImage(returnImage.path, currentWatch, index);
         }
       } on PlatformException catch (e) {
         print('Failed to pick image: $e');
@@ -239,6 +253,8 @@ class ImagesUtil {
 
   static Future<File?> pickImage({
     required ImageSource source,
+    int maxWidth = maxImageDimension,
+    int maxHeight = maxImageDimension,
   }) async {
     return await BiometricLockWrapper.suppressLockDuring(() async {
       try {
@@ -246,15 +262,18 @@ class ImagesUtil {
         if (image == null) return null;
 
         final imageTemporary = File(image.path);
-        var croppedImage = await ImagesUtil.cropImage(imageTemporary);
-        File returnImage;
-        if(croppedImage == null){
+        var croppedImage = await ImagesUtil.cropImage(
+          imageTemporary,
+          maxWidth: maxWidth,
+          maxHeight: maxHeight,
+        );
+        if (croppedImage == null) {
           return null;
-        } else{
-          returnImage = File(croppedImage.path);
-          return returnImage;
-          //await ImagesUtil.saveImage(croppedImage.path, currentWatch);
-
+        } else {
+          return await ensureImageWithinSizeLimit(
+            File(croppedImage.path),
+            maxDimension: maxWidth > maxHeight ? maxWidth : maxHeight,
+          );
         }
       } on PlatformException catch (e) {
         WristCheckDialogs.getFailedToPickImageDialog(e);
@@ -306,7 +325,11 @@ class ImagesUtil {
   /*
   cropImage takes a File and forces a crop at a fixed ratio for display
    */
-  static Future<CroppedFile?> cropImage(File imageFile) async{
+  static Future<CroppedFile?> cropImage(
+    File imageFile, {
+    int maxWidth = maxImageDimension,
+    int maxHeight = maxImageDimension,
+  }) async {
     //create UI settings for the crop
     AndroidUiSettings androidUIsettingsForCrop() => AndroidUiSettings(
       toolbarTitle: AppLocalizations.of(Get.context!)!.cropImage,
@@ -321,12 +344,119 @@ class ImagesUtil {
 
     );
 
-    return await ImageCropper.platform.cropImage(sourcePath: imageFile.path,
-        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-        compressQuality: 70,
-        compressFormat: ImageCompressFormat.jpg,
-        uiSettings: [androidUIsettingsForCrop(),iOSUIsettingsForCrop()]
+    return await ImageCropper.platform.cropImage(
+      sourcePath: imageFile.path,
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      compressQuality: 70,
+      compressFormat: ImageCompressFormat.jpg,
+      uiSettings: [androidUIsettingsForCrop(), iOSUIsettingsForCrop()],
     );
+  }
+
+  /// Ensures [file] is at or below [maxBytes] by downscaling and/or re-compressing
+  /// as JPEG in a background isolate if necessary. Returns [file].
+  static Future<File> ensureImageWithinSizeLimit(
+    File file, {
+    int maxBytes = maxImageSizeBytes,
+    int maxDimension = maxImageDimension,
+  }) async {
+    try {
+      if (!await file.exists()) return file;
+      final int currentLength = await file.length();
+      if (currentLength <= maxBytes) return file;
+
+      final Uint8List inputBytes = await file.readAsBytes();
+      final Uint8List? compressedBytes = await Isolate.run(
+        () => _compressImageBytesToFit(
+          inputBytes,
+          maxBytes: maxBytes,
+          maxDimension: maxDimension,
+        ),
+      );
+
+      if (compressedBytes != null && compressedBytes.length < currentLength) {
+        await file.writeAsBytes(compressedBytes, flush: true);
+        clearImageCache(file.path);
+      }
+    } catch (e) {
+      debugPrint('ImagesUtil: Failed to resize/recompress ${file.path}: $e');
+    }
+    return file;
+  }
+
+  static Uint8List? _compressImageBytesToFit(
+    Uint8List inputBytes, {
+    required int maxBytes,
+    required int maxDimension,
+  }) {
+    final decoded = img.decodeImage(inputBytes);
+    if (decoded == null) return null;
+
+    img.Image working = img.bakeOrientation(decoded);
+
+    if (working.width > maxDimension || working.height > maxDimension) {
+      if (working.width >= working.height) {
+        working = img.copyResize(
+          working,
+          width: maxDimension,
+          interpolation: img.Interpolation.average,
+        );
+      } else {
+        working = img.copyResize(
+          working,
+          height: maxDimension,
+          interpolation: img.Interpolation.average,
+        );
+      }
+    }
+
+    const List<int> initialQualities = [70, 55, 40, 25];
+    for (final quality in initialQualities) {
+      final encoded = img.encodeJpg(
+        working,
+        quality: quality,
+        chroma: img.JpegChroma.yuv420,
+      );
+      if (encoded.length <= maxBytes) {
+        return encoded;
+      }
+    }
+
+    const int minDimension = 128;
+    const List<int> downscaleQualities = [70, 55, 40, 25];
+    while (working.width > minDimension || working.height > minDimension) {
+      final int nextWidth = (working.width * 0.75).round().clamp(1, working.width);
+      final int nextHeight = (working.height * 0.75).round().clamp(1, working.height);
+      if (nextWidth == working.width && nextHeight == working.height) {
+        break;
+      }
+      working = img.copyResize(
+        working,
+        width: nextWidth,
+        height: nextHeight,
+        interpolation: img.Interpolation.average,
+      );
+
+      for (final quality in downscaleQualities) {
+        final encoded = img.encodeJpg(
+          working,
+          quality: quality,
+          chroma: img.JpegChroma.yuv420,
+        );
+        if (encoded.length <= maxBytes) {
+          return encoded;
+        }
+      }
+    }
+
+    final fallback = img.encodeJpg(
+      working,
+      quality: 15,
+      chroma: img.JpegChroma.yuv420,
+    );
+    return fallback.length < inputBytes.length ? fallback : null;
   }
 
   static String getNamePath(Watches currentWatch, int index){
@@ -451,8 +581,11 @@ class ImagesUtil {
     final String imgPath = '${directory.path}$relativePath';
     final image = File(imgPath);
 
-    // Copy the file to its final destination before persisting metadata and starting sync
-    final copiedFile = await File(imagePath).copy(image.path);
+    // Copy the file to its final destination and ensure it fits within upload limits
+    // before persisting metadata and starting sync
+    final copiedFile = await ensureImageWithinSizeLimit(
+      await File(imagePath).copy(image.path),
+    );
 
     switch(index){
       case(0):

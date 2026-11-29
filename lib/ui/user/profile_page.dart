@@ -119,7 +119,11 @@ class _ProfilePageState extends State<ProfilePage> {
       _isLoading = true;
     });
 
-    final image = await ImagesUtil.pickImage(source: imageSource);
+    final image = await ImagesUtil.pickImage(
+      source: imageSource,
+      maxWidth: ImagesUtil.maxAvatarDimension,
+      maxHeight: ImagesUtil.maxAvatarDimension,
+    );
     
     if (image != null) {
       // 1. Save it to local storage officially

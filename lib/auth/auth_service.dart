@@ -6,6 +6,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wristcheck/api/keys.dart';
 import 'package:wristcheck/errors/error_handling.dart';
+import 'package:wristcheck/util/images_util.dart';
 
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -300,6 +301,10 @@ class AuthService {
   // Upload Avatar
   Future<String?> uploadAvatar(File imageFile) async {
     try {
+      await ImagesUtil.ensureImageWithinSizeLimit(
+        imageFile,
+        maxDimension: ImagesUtil.maxAvatarDimension,
+      );
       final userId = _supabase.auth.currentUser!.id;
       final fileExt = imageFile.path.split('.').last.toLowerCase();
       final fileName = 'avatar.$fileExt';
