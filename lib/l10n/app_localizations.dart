@@ -5285,6 +5285,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Year or Decade grouping only (uses Bar Chart otherwise)'**
   String get yearDecadeOnlyChartHint;
+
+  /// No description provided for @restoreOrderGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore your database first so your watches are loaded, then restore your watch images from your backup folder.'**
+  String get restoreOrderGuidance;
+
+  /// No description provided for @restoreWatchImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Watch Images'**
+  String get restoreWatchImages;
+
+  /// No description provided for @restoreWatchImagesGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the directory containing your backed-up watch images. Images are matched to watches using their saved database paths first, then by filename.'**
+  String get restoreWatchImagesGuidance;
+
+  /// No description provided for @restoringWatchImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring watch images...'**
+  String get restoringWatchImages;
+
+  /// No description provided for @restoreImagesCompleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Restore Complete'**
+  String get restoreImagesCompleteTitle;
+
+  /// No description provided for @restoreImagesFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Restore Failed'**
+  String get restoreImagesFailedTitle;
+
+  /// No description provided for @restoreImagesNoWatchesWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No watches were found in the local database. Restore your database first so images can be matched to your watches.'**
+  String get restoreImagesNoWatchesWarning;
 }
 
 class _AppLocalizationsDelegate

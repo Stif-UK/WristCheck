@@ -1,17 +1,52 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/copy/dialogs.dart';
-import 'package:path/path.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:wristcheck/privacy/biometric_lock_wrapper.dart';
 import 'package:wristcheck/sync/sync_service.dart';
 import 'package:wristcheck/util/accuracy_migration_util.dart';
 import 'package:wristcheck/util/cloud_migration_util.dart';
+import 'package:wristcheck/util/images_util.dart';
+
+class RejectedImageRestoreItem {
+  final String fileName;
+  final String reason;
+
+  const RejectedImageRestoreItem({
+    required this.fileName,
+    required this.reason,
+  });
+}
+
+class ImageRestoreResult {
+  final String sourceDirectoryPath;
+  final int totalFilesScanned;
+  final int matchedByPathCount;
+  final int matchedByFilenameCount;
+  final int watchesUpdatedCount;
+  final List<RejectedImageRestoreItem> rejectedFiles;
+  final bool databaseWasEmpty;
+
+  const ImageRestoreResult({
+    required this.sourceDirectoryPath,
+    required this.totalFilesScanned,
+    required this.matchedByPathCount,
+    required this.matchedByFilenameCount,
+    required this.watchesUpdatedCount,
+    required this.rejectedFiles,
+    required this.databaseWasEmpty,
+  });
+
+  int get restoredCount => matchedByPathCount + matchedByFilenameCount;
+  int get rejectedCount => rejectedFiles.length;
+}
 
 class BackupRestoreMethods {
   static bool isPickingFile = false;
@@ -127,10 +162,362 @@ class BackupRestoreMethods {
     File? file;
 
     if (result != null) {
-      String fileName = basename(result.files.single.path!);
+      String fileName = p.basename(result.files.single.path!);
       fileName == "watchbox.hive"? file = File(result.files.single.path!): WristCheckDialogs.getIncorrectFilenameDialog(fileName);
     }
     return file;
+  }
+
+  static Future<String?> pickImageRestoreDirectory() async {
+    isPickingFile = true;
+    try {
+      return await BiometricLockWrapper.suppressLockDuring(
+        () => FilePicker.getDirectoryPath(),
+      );
+    } finally {
+      isPickingFile = false;
+    }
+  }
+
+  static Future<ImageRestoreResult> restoreWatchImagesFromDirectory(
+    String sourceDirectoryPath, {
+    Directory? appDocsDirOverride,
+    bool triggerSync = true,
+  }) async {
+    final Directory sourceDir = Directory(sourceDirectoryPath);
+    if (!await sourceDir.exists()) {
+      throw FileSystemException(
+        'Selected directory does not exist',
+        sourceDirectoryPath,
+      );
+    }
+
+    final Directory appDocsDir =
+        appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+
+    final List<File> allFiles = (await sourceDir.list().toList())
+        .whereType<File>()
+        .where((f) => !p.basename(f.path).startsWith('.'))
+        .toList()
+      ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+
+    final RegExp thumbSuffix = RegExp(r'_thumb\.png$', caseSensitive: false);
+    final RegExp imageExt = RegExp(r'\.(jpg|jpeg|png)$', caseSensitive: false);
+    final RegExp slotSuffix =
+        RegExp(r'^(.*)_(front|back|lume)$', caseSensitive: false);
+
+    final List<File> candidateImages = [];
+    final List<RejectedImageRestoreItem> rejectedFiles = [];
+
+    for (final file in allFiles) {
+      final fileName = p.basename(file.path);
+      if (thumbSuffix.hasMatch(fileName)) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'Thumbnail file skipped',
+          ),
+        );
+      } else if (imageExt.hasMatch(fileName)) {
+        candidateImages.add(file);
+      } else {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'Unsupported file type',
+          ),
+        );
+      }
+    }
+
+    final List<Watches> watches = Boxes.getAllWatches();
+    final Set<Watches> modifiedWatches = {};
+    final Set<String> restoredSlotKeys = {};
+
+    String watchSlotKey(Watches watch, int slot) =>
+        '${watch.key ?? watch.id ?? identityHashCode(watch)}_$slot';
+
+    String? getSlotPath(Watches watch, int slot) {
+      switch (slot) {
+        case 0:
+          return watch.frontImagePath;
+        case 1:
+          return watch.backImagePath;
+        case 2:
+          return watch.lumeImagePath;
+        default:
+          return null;
+      }
+    }
+
+    void setSlotPathAndDirty(Watches watch, int slot, String relativePath) {
+      switch (slot) {
+        case 0:
+          watch.frontImagePath = relativePath;
+          watch.frontImageSynced = false;
+          break;
+        case 1:
+          watch.backImagePath = relativePath;
+          watch.backImageSynced = false;
+          break;
+        case 2:
+          watch.lumeImagePath = relativePath;
+          watch.lumeImageSynced = false;
+          break;
+      }
+      watch.ensureInitialized();
+      watch.isDirty = true;
+      watch.updatedAt = DateTime.now().toUtc();
+    }
+
+    String normalizeRelativePath(String rel) {
+      final trimmed = rel.trim();
+      return trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    }
+
+    Future<void> installImageFile(File sourceFile, String relativePath) async {
+      final normalizedRel = normalizeRelativePath(relativePath);
+      final destFile = File('${appDocsDir.path}$normalizedRel');
+      await destFile.parent.create(recursive: true);
+
+      if (p.canonicalize(sourceFile.path) != p.canonicalize(destFile.path)) {
+        await sourceFile.copy(destFile.path);
+      }
+
+      ImagesUtil.updateImageCache(destFile.path, destFile);
+      try {
+        PaintingBinding.instance.imageCache.evict(FileImage(destFile));
+      } catch (_) {}
+
+      final thumbPath = destFile.path.replaceAll(
+        RegExp(r'\.(jpg|png|jpeg)$', caseSensitive: false),
+        '_thumb.png',
+      );
+      unawaited(ImagesUtil.generateThumbnailAsync(destFile, thumbPath));
+    }
+
+    // Build Pass 1 lookup from existing image paths stored in Watch records
+    final Map<String, List<({Watches watch, int slot})>> pathBasenameLookup = {};
+    final Set<String> claimedRelativePathsLower = {};
+
+    for (final watch in watches) {
+      for (int slot = 0; slot < 3; slot++) {
+        final slotPath = getSlotPath(watch, slot);
+        if (slotPath != null && slotPath.trim().isNotEmpty) {
+          final normalized = normalizeRelativePath(slotPath);
+          claimedRelativePathsLower.add(normalized.toLowerCase());
+          final base = p.basename(normalized).toLowerCase();
+          if (base.isNotEmpty) {
+            pathBasenameLookup
+                .putIfAbsent(base, () => [])
+                .add((watch: watch, slot: slot));
+          }
+        }
+      }
+    }
+
+    int matchedByPathCount = 0;
+    int matchedByFilenameCount = 0;
+    final List<File> unmatchedImages = [];
+
+    // Pass 1: Use paths already stored in watch records first
+    for (final file in candidateImages) {
+      final fileName = p.basename(file.path);
+      final candidates = pathBasenameLookup[fileName.toLowerCase()];
+
+      ({Watches watch, int slot})? target;
+      if (candidates != null) {
+        for (final candidate in candidates) {
+          if (!restoredSlotKeys
+              .contains(watchSlotKey(candidate.watch, candidate.slot))) {
+            target = candidate;
+            break;
+          }
+        }
+      }
+
+      if (target == null) {
+        unmatchedImages.add(file);
+        continue;
+      }
+
+      final existingRelPath = getSlotPath(target.watch, target.slot)!;
+      try {
+        await installImageFile(file, existingRelPath);
+        setSlotPathAndDirty(target.watch, target.slot, normalizeRelativePath(existingRelPath));
+        restoredSlotKeys.add(watchSlotKey(target.watch, target.slot));
+        modifiedWatches.add(target.watch);
+        matchedByPathCount++;
+      } catch (e) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'Failed to copy file: $e',
+          ),
+        );
+      }
+    }
+
+    bool slotHasExistingFileOnDisk(Watches watch, int slot) {
+      if (restoredSlotKeys.contains(watchSlotKey(watch, slot))) {
+        return true;
+      }
+      final existingPath = getSlotPath(watch, slot);
+      if (existingPath == null || existingPath.trim().isEmpty) {
+        return false;
+      }
+      final normalized = normalizeRelativePath(existingPath);
+      return File('${appDocsDir.path}$normalized').existsSync();
+    }
+
+    String buildUniqueDestRelativePath(String fileName) {
+      final candidate = '/img/$fileName';
+      final candidateFile = File('${appDocsDir.path}$candidate');
+      if (!claimedRelativePathsLower.contains(candidate.toLowerCase()) &&
+          !candidateFile.existsSync()) {
+        claimedRelativePathsLower.add(candidate.toLowerCase());
+        return candidate;
+      }
+
+      final base = p.basenameWithoutExtension(fileName);
+      final ext = p.extension(fileName);
+      int suffix = 1;
+      while (true) {
+        final next = '/img/${base}_$suffix$ext';
+        final nextFile = File('${appDocsDir.path}$next');
+        if (!claimedRelativePathsLower.contains(next.toLowerCase()) &&
+            !nextFile.existsSync()) {
+          claimedRelativePathsLower.add(next.toLowerCase());
+          return next;
+        }
+        suffix++;
+      }
+    }
+
+    // Pass 2: Best-effort filename matching for images with no associated watch path
+    for (final file in unmatchedImages) {
+      final fileName = p.basename(file.path);
+      if (watches.isEmpty) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'No watches found in database',
+          ),
+        );
+        continue;
+      }
+
+      final baseNoExt = p.basenameWithoutExtension(fileName);
+      final slotMatch = slotSuffix.firstMatch(baseNoExt);
+      if (slotMatch == null) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'Filename does not specify slot (_front, _back, or _lume)',
+          ),
+        );
+        continue;
+      }
+
+      final String stem = slotMatch.group(1)!;
+      final String slotLabel = slotMatch.group(2)!.toLowerCase();
+      final int slot = slotLabel == 'front' ? 0 : (slotLabel == 'back' ? 1 : 2);
+      final String stemAlpha =
+          stem.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toLowerCase();
+
+      Watches? matchedWatch;
+      Watches? alreadyOccupiedWatch;
+
+      // Check tiers:
+      // 0: <6-digit-ts><key><manufacturer+model>
+      // 1: <6-digit-ts><digits><manufacturer+model> (shifted Hive keys)
+      // 2: <manufacturer+model> (stripped timestamp/key)
+      for (int tier = 0; tier < 3 && matchedWatch == null; tier++) {
+        for (final watch in watches) {
+          final safeBrandModel = '${watch.manufacturer}${watch.model}'
+              .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
+              .toLowerCase();
+          if (safeBrandModel.isEmpty) continue;
+
+          bool isMatch = false;
+          if (tier == 0) {
+            if (watch.key != null) {
+              final pattern = RegExp(
+                '^\\d{6}${RegExp.escape(watch.key.toString())}${RegExp.escape(safeBrandModel)}\$',
+                caseSensitive: false,
+              );
+              isMatch = pattern.hasMatch(stemAlpha);
+            }
+          } else if (tier == 1) {
+            final pattern = RegExp(
+              '^\\d{6}\\d*${RegExp.escape(safeBrandModel)}\$',
+              caseSensitive: false,
+            );
+            isMatch = pattern.hasMatch(stemAlpha);
+          } else {
+            isMatch = stemAlpha == safeBrandModel;
+          }
+
+          if (!isMatch) continue;
+
+          if (!slotHasExistingFileOnDisk(watch, slot)) {
+            matchedWatch = watch;
+            break;
+          } else {
+            alreadyOccupiedWatch ??= watch;
+          }
+        }
+      }
+
+      if (matchedWatch == null) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: alreadyOccupiedWatch != null
+                ? "Watch '${alreadyOccupiedWatch.toString()}' already has a $slotLabel image"
+                : 'No matching watch found in database',
+          ),
+        );
+        continue;
+      }
+
+      final destRelPath = buildUniqueDestRelativePath(fileName);
+      try {
+        await installImageFile(file, destRelPath);
+        setSlotPathAndDirty(matchedWatch, slot, destRelPath);
+        restoredSlotKeys.add(watchSlotKey(matchedWatch, slot));
+        modifiedWatches.add(matchedWatch);
+        matchedByFilenameCount++;
+      } catch (e) {
+        rejectedFiles.add(
+          RejectedImageRestoreItem(
+            fileName: fileName,
+            reason: 'Failed to copy file: $e',
+          ),
+        );
+      }
+    }
+
+    for (final watch in modifiedWatches) {
+      if (watch.isInBox) {
+        await watch.save();
+      }
+    }
+
+    final int totalRestored = matchedByPathCount + matchedByFilenameCount;
+    if (totalRestored > 0 && triggerSync) {
+      unawaited(SyncService.syncData(manualSync: true));
+    }
+
+    return ImageRestoreResult(
+      sourceDirectoryPath: sourceDirectoryPath,
+      totalFilesScanned: allFiles.length,
+      matchedByPathCount: matchedByPathCount,
+      matchedByFilenameCount: matchedByFilenameCount,
+      watchesUpdatedCount: modifiedWatches.length,
+      rejectedFiles: rejectedFiles,
+      databaseWasEmpty: watches.isEmpty,
+    );
   }
 
   static Future<ShareResult?> imageBackup() async {

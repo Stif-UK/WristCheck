@@ -2,37 +2,79 @@
   "cs": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
-    "enableShrinkOnScroll"
+    "enableShrinkOnScroll",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ],
 
   "de": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
-    "enableShrinkOnScroll"
+    "enableShrinkOnScroll",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ],
 
   "es": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
     "enableShrinkOnScroll",
-    "categoriseAndCaptureTheDetails"
+    "categoriseAndCaptureTheDetails",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ],
 
   "fr": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
-    "enableShrinkOnScroll"
+    "enableShrinkOnScroll",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ],
 
   "it": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
-    "enableShrinkOnScroll"
+    "enableShrinkOnScroll",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ],
 
   "ru": [
     "uploadSkipped",
     "uploadSkippedSubtitle",
-    "enableShrinkOnScroll"
+    "enableShrinkOnScroll",
+    "restoreOrderGuidance",
+    "restoreWatchImages",
+    "restoreWatchImagesGuidance",
+    "restoringWatchImages",
+    "restoreImagesCompleteTitle",
+    "restoreImagesFailedTitle",
+    "restoreImagesNoWatchesWarning"
   ]
 }

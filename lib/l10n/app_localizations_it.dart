@@ -2945,4 +2945,28 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get yearDecadeOnlyChartHint =>
       'Solo per raggruppamento per anno o decennio (altrimenti usa grafico a barre)';
+
+  @override
+  String get restoreOrderGuidance =>
+      'Restore your database first so your watches are loaded, then restore your watch images from your backup folder.';
+
+  @override
+  String get restoreWatchImages => 'Restore Watch Images';
+
+  @override
+  String get restoreWatchImagesGuidance =>
+      'Select the directory containing your backed-up watch images. Images are matched to watches using their saved database paths first, then by filename.';
+
+  @override
+  String get restoringWatchImages => 'Restoring watch images...';
+
+  @override
+  String get restoreImagesCompleteTitle => 'Image Restore Complete';
+
+  @override
+  String get restoreImagesFailedTitle => 'Image Restore Failed';
+
+  @override
+  String get restoreImagesNoWatchesWarning =>
+      'No watches were found in the local database. Restore your database first so images can be matched to your watches.';
 }
