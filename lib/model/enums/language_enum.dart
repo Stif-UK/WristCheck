@@ -9,6 +9,7 @@ enum LanguageEnum {
   es,
   it,
   ptBR,
+  pl,
 }
 
 extension LanguageEnumExtension on LanguageEnum {
@@ -32,6 +33,8 @@ extension LanguageEnumExtension on LanguageEnum {
         return 'Italiano';
       case LanguageEnum.ptBR:
         return 'Português (Brasil)';
+      case LanguageEnum.pl:
+        return 'Polski';
     }
   }
 
@@ -53,6 +56,8 @@ extension LanguageEnumExtension on LanguageEnum {
         return const Locale('it');
       case LanguageEnum.ptBR:
         return const Locale('pt', 'BR');
+      case LanguageEnum.pl:
+        return const Locale('pl');
     }
   }
 }

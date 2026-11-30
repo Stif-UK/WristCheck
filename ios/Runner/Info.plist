@@ -24,6 +24,7 @@
 		<string>es</string>
 		<string>it</string>
 		<string>pt-BR</string>
+		<string>pl</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>wristcheck</string>

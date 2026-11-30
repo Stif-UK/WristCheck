@@ -11,33 +11,43 @@ class LanguageSelection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return  Scaffold(
+    return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.languageLink),
       ),
-      body: Obx(() {
-        // Accessing the observable here ensures Obx tracks changes to the language
-        final currentLocale = languageController.language.value;
-
-        return ListView.separated(
+      body: SafeArea(
+        top: false,
+        child: Scrollbar(
+          child: ListView.separated(
+            key: const PageStorageKey('language_selection_list'),
+            physics: const AlwaysScrollableScrollPhysics(),
             itemCount: LanguageEnum.values.length,
             separatorBuilder: (context, index) => const Divider(thickness: 2),
             itemBuilder: (context, index) {
               final lang = LanguageEnum.values[index];
-              final isSelected = currentLocale.languageCode == lang.locale.languageCode &&
-                  currentLocale.countryCode == lang.locale.countryCode;
 
-              return ListTile(
-                title: Text(lang.name, style: Theme.of(context).textTheme.bodyLarge),
-                trailing: isSelected ? const Icon(Icons.check, color: Colors.red) : null,
-                onTap: () {
-                  languageController.updateLocalePref(lang.locale);
-                },
-              );
+              return Obx(() {
+                // Accessing the observable here ensures Obx tracks changes to the language
+                final currentLocale = languageController.language.value;
+                final isSelected =
+                    currentLocale.languageCode == lang.locale.languageCode &&
+                        currentLocale.countryCode == lang.locale.countryCode;
 
-            });
-
-      }),
+                return ListTile(
+                  title: Text(lang.name,
+                      style: Theme.of(context).textTheme.bodyLarge),
+                  trailing: isSelected
+                      ? const Icon(Icons.check, color: Colors.red)
+                      : null,
+                  onTap: () {
+                    languageController.updateLocalePref(lang.locale);
+                  },
+                );
+              });
+            },
+          ),
+        ),
+      ),
     );
   }
 }
