@@ -76,9 +76,8 @@ Future main() async{
     return null;
   });
 
-  final riveFuture = RiveNative.init().catchError((e) {
+  final riveFuture = RiveNative.init().then<void>((_) {}).catchError((e) {
     debugPrint('Could not initialize RiveNative: $e');
-    return null;
   });
 
   final prefsFuture = WristCheckPreferences.init();

@@ -23,7 +23,6 @@ class _WristRewind2026NotificationState
   final WristCheckController wristCheckController =
       Get.find<WristCheckController>();
   FileLoader? _fileLoader;
-  ViewModelInstance? _vmi;
 
   @override
   void initState() {
@@ -38,7 +37,6 @@ class _WristRewind2026NotificationState
 
   @override
   void dispose() {
-    _vmi?.dispose();
     _fileLoader?.dispose();
     super.dispose();
   }
@@ -55,15 +53,6 @@ class _WristRewind2026NotificationState
   Widget _buildRiveAnimation() {
     return RiveWidgetBuilder(
       fileLoader: _fileLoader!,
-      onLoaded: (state) {
-        _vmi?.dispose();
-        _vmi = null;
-        try {
-          _vmi = state.controller.dataBind(const AutoBind());
-        } catch (e) {
-          debugPrint('WristRewind2026Notification AutoBind skipped: $e');
-        }
-      },
       onFailed: (error, stackTrace) {
         debugPrint(
           'WristRewind2026Notification failed to load Rive animation: $error\n$stackTrace',

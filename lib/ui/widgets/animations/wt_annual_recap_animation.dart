@@ -97,22 +97,24 @@ class WTAnnualRecapAnimationController {
   ViewModelInstance? _vmi;
 
   WTAnnualRecapAnimationController(this.controller) {
-    try {
-      _vmi = controller.dataBind(const AutoBind());
-    } catch (e1) {
-      debugPrint("WTAnnualRecapAnimation: AutoBind failed ($e1). Trying BindByName('ViewModel1')...");
+    _vmi = controller.viewModelInstance;
+    if (_vmi == null) {
+      debugPrint("WTAnnualRecapAnimation: Default viewModelInstance was null. Trying DataBind.byName('ViewModel1')...");
       try {
-        _vmi = controller.dataBind(const BindByName('ViewModel1'));
+        controller.bind(main: DataBind.byName('ViewModel1'));
+        _vmi = controller.viewModelInstance;
       } catch (e2) {
-        debugPrint("WTAnnualRecapAnimation: BindByName failed ($e2). Trying BindByIndex(0)...");
+        debugPrint("WTAnnualRecapAnimation: DataBind.byName failed ($e2). Trying DataBind.byIndex(0)...");
         try {
-          _vmi = controller.dataBind(const BindByIndex(0));
+          controller.bind(main: DataBind.byIndex(0));
+          _vmi = controller.viewModelInstance;
         } catch (e3) {
-          debugPrint("WTAnnualRecapAnimation: BindByIndex failed ($e3). Trying BindEmpty()...");
+          debugPrint("WTAnnualRecapAnimation: DataBind.byIndex failed ($e3). Trying DataBind.empty()...");
           try {
-            _vmi = controller.dataBind(const BindEmpty());
+            controller.bind(main: DataBind.empty());
+            _vmi = controller.viewModelInstance;
           } catch (e4) {
-            debugPrint("WTAnnualRecapAnimation: All dataBind attempts failed: $e4");
+            debugPrint("WTAnnualRecapAnimation: All bind attempts failed: $e4");
           }
         }
       }
@@ -207,7 +209,7 @@ class WTAnnualRecapAnimationController {
 
 class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
   late final _fileLoader = FileLoader.fromAsset(
-    'assets/animation/wristtrack_rewind_30_11.riv',
+    'assets/animation/wristtrack_rewind 30_11 v3.riv',
     riveFactory: Factory.flutter,
   );
   WTAnnualRecapAnimationController? _animController;

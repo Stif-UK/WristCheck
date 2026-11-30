@@ -84,7 +84,7 @@ dependencies:
   syncfusion_localizations: 28.2.7
   flutter_localizations:
     sdk: flutter
-  rive: ^0.14.11
+  rive: ^0.15.0-dev.5
   supabase_flutter: ^2.18.3
   google_sign_in: ^7.2.0
   sign_in_with_apple: ^8.2.0
