@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
@@ -19,38 +20,50 @@ Watches _makeWatch(String model, String? category) {
 }
 
 void main() {
-  group('AnimatedRecapPreviewPage.computeTopWatchStyle', () {
-    test('returns Diver when worn list is empty', () {
-      expect(AnimatedRecapPreviewPage.computeTopWatchStyle([]), 'Diver');
+  group('AnimatedRecapPreviewPage.computeTopWatchStyleAndCount', () {
+    test('returns N/A and 0 when worn list is empty', () {
+      final result = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount([]);
+      expect(result.style, 'N/A');
+      expect(result.count, 0);
+      expect(AnimatedRecapPreviewPage.computeTopWatchStyle([]), 'N/A');
     });
 
-    test('picks category with highest aggregated wear count instead of top watch category', () {
+    test('picks category with highest aggregated wear count and returns total wears for that category', () {
       final worn = [
         WornWatchesClass(_makeWatch('Submariner', 'Diver'), 10),
         WornWatchesClass(_makeWatch('Tank', 'Dress'), 7),
         WornWatchesClass(_makeWatch('Calatrava', 'Dress'), 6),
       ];
 
+      final result = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount(worn);
+      expect(result.style, 'Dress');
+      expect(result.count, 13);
       expect(AnimatedRecapPreviewPage.computeTopWatchStyle(worn), 'Dress');
     });
 
-    test('prefers non-blank category over unassigned category when non-blank exists', () {
+    test('ignores blank/unassigned categories when a tracked category exists', () {
       final worn = [
         WornWatchesClass(_makeWatch('Unassigned 1', null), 8),
         WornWatchesClass(_makeWatch('Unassigned 2', 'Not Selected'), 8),
         WornWatchesClass(_makeWatch('Speedmaster', 'Chronograph'), 5),
       ];
 
-      expect(AnimatedRecapPreviewPage.computeTopWatchStyle(worn), 'Chronograph');
+      final result = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount(worn);
+      expect(result.style, 'Chronograph');
+      expect(result.count, 5);
     });
 
-    test('falls back to Not Selected when all worn watches have blank category', () {
+    test('returns N/A and 0 when categories are not tracked (all blank/Not Selected)', () {
       final worn = [
         WornWatchesClass(_makeWatch('Unassigned 1', null), 4),
         WornWatchesClass(_makeWatch('Unassigned 2', ''), 2),
+        WornWatchesClass(_makeWatch('Unassigned 3', 'Not Selected'), 3),
       ];
 
-      expect(AnimatedRecapPreviewPage.computeTopWatchStyle(worn), 'Not Selected');
+      final result = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount(worn);
+      expect(result.style, 'N/A');
+      expect(result.count, 0);
+      expect(AnimatedRecapPreviewPage.computeTopWatchStyle(worn), 'N/A');
     });
   });
 
@@ -105,6 +118,17 @@ void main() {
 
       expect(result.bought, 2);
       expect(result.sold, 2);
+    });
+  });
+
+  group('WTAnnualRecapAnimation Rive asset integration', () {
+    test('loads assets/animation/wristtrack_rewind_30_11.riv from Flutter asset bundle', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final data = await rootBundle.load('assets/animation/wristtrack_rewind_30_11.riv');
+      final bytes = data.buffer.asUint8List();
+
+      expect(bytes.length, greaterThan(4));
+      expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIVE');
     });
   });
 }

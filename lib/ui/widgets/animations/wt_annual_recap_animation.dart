@@ -15,6 +15,7 @@ class WTAnnualRecapAnimation extends StatefulWidget {
     this.totalBought,
     this.totalSold,
     this.topWatchStyle,
+    this.topStyleCount,
     this.top1Watch,
     this.top1WatchWorn,
     this.topWatch1ICON,
@@ -55,6 +56,7 @@ class WTAnnualRecapAnimation extends StatefulWidget {
   final double? totalBought;
   final double? totalSold;
   final String? topWatchStyle;
+  final double? topStyleCount;
   final String? top1Watch;
   final double? top1WatchWorn;
   final String? topWatch1ICON;
@@ -205,7 +207,7 @@ class WTAnnualRecapAnimationController {
 
 class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
   late final _fileLoader = FileLoader.fromAsset(
-    'assets/animation/wristtrack_recap_23_11.riv',
+    'assets/animation/wristtrack_rewind_30_11.riv',
     riveFactory: Factory.flutter,
   );
   WTAnnualRecapAnimationController? _animController;
@@ -243,6 +245,7 @@ class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
     if (w.totalBought != null) ctrl.setNumber('totalBought', w.totalBought!);
     if (w.totalSold != null) ctrl.setNumber('totalSold', w.totalSold!);
     if (w.topWatchStyle != null) ctrl.setString('topStyleTEXT', w.topWatchStyle!);
+    if (w.topStyleCount != null) ctrl.setNumber('topStyleCount', w.topStyleCount!);
     if (w.top1Watch != null) ctrl.setString('top1WatchTEXT', w.top1Watch!);
     if (w.top1WatchWorn != null) ctrl.setNumber('top1WatchWorn', w.top1WatchWorn!);
     if (w.topWatch1ICON != null) ctrl.setEnum('topWatch1ICON', w.topWatch1ICON!);

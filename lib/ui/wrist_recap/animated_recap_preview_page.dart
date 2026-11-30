@@ -52,24 +52,39 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     return (bought: bought, sold: sold);
   }
 
-  /// Returns the DB string of the watch category with the highest total wear count.
-  /// Prefers non-blank categories if any worn watch has a category assigned.
+  /// Returns the DB string of the watch category with the highest total wear count
+  /// and the number of times that category was worn.
+  /// Returns ('N/A', 0) if no watches were worn or no categories are tracked.
   @visibleForTesting
-  static String computeTopWatchStyle(List<WornWatchesClass> wornWatches) {
+  static ({String style, int count}) computeTopWatchStyleAndCount(
+    List<WornWatchesClass> wornWatches,
+  ) {
     if (wornWatches.isEmpty) {
-      return 'Diver';
+      return (style: 'N/A', count: 0);
     }
 
     final Map<CategoryEnum, int> categoryCounts = {};
     for (final worn in wornWatches) {
       final category = CategoryEnumLocalization.fromDbString(worn.watch.category);
+      if (category == CategoryEnum.blank) continue;
       categoryCounts[category] = (categoryCounts[category] ?? 0) + worn.count;
     }
 
-    final nonBlankEntries = categoryCounts.entries.where((e) => e.key != CategoryEnum.blank);
-    final candidates = nonBlankEntries.isNotEmpty ? nonBlankEntries : categoryCounts.entries;
-    final topEntry = candidates.reduce((a, b) => a.value >= b.value ? a : b);
-    return topEntry.key.toDbString();
+    if (categoryCounts.isEmpty) {
+      return (style: 'N/A', count: 0);
+    }
+
+    final topEntry = categoryCounts.entries.reduce(
+      (a, b) => a.value >= b.value ? a : b,
+    );
+    return (style: topEntry.key.toDbString(), count: topEntry.value);
+  }
+
+  /// Returns the DB string of the watch category with the highest total wear count,
+  /// or 'N/A' if no categories are tracked.
+  @visibleForTesting
+  static String computeTopWatchStyle(List<WornWatchesClass> wornWatches) {
+    return computeTopWatchStyleAndCount(wornWatches).style;
   }
 
   @override
@@ -90,6 +105,7 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
   late double totalBought;
   late double totalSold;
   late String topWatchStyle;
+  late double topStyleCount;
 
   late String top1Watch;
   late double top1WatchWorn;
@@ -174,10 +190,12 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
     totalBought = boughtAndSold.bought.toDouble();
     totalSold = boughtAndSold.sold.toDouble();
 
-    // 2. Fetch watches worn in 2026 from WatchBox database (fallback to all-time if 2026 has no wears yet)
+    // 2. Fetch watches worn in 2026 from WatchBox database (strictly 2026 for topStyle/topStyleCount)
+    List<WornWatchesClass> worn2026Only = [];
     List<WornWatchesClass> worn2026 = [];
     try {
-      worn2026 = Boxes.getWatchesWornFilter(allWatches, null, year);
+      worn2026Only = Boxes.getWatchesWornFilter(allWatches, null, year);
+      worn2026 = List<WornWatchesClass>.from(worn2026Only);
       if (worn2026.isEmpty) {
         worn2026 = Boxes.getWatchesWornFilter(allWatches, null, null);
       }
@@ -186,7 +204,9 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
 
     watchesWorn = worn2026.length.toDouble();
 
-    topWatchStyle = AnimatedRecapPreviewPage.computeTopWatchStyle(worn2026);
+    final topStyleResult = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount(worn2026Only);
+    topWatchStyle = topStyleResult.style;
+    topStyleCount = topStyleResult.count.toDouble();
 
     // Top 1 Watch
     if (worn2026.isNotEmpty) {
@@ -392,6 +412,7 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
             totalBought: totalBought,
             totalSold: totalSold,
             topWatchStyle: topWatchStyle,
+            topStyleCount: topStyleCount,
             top1Watch: top1Watch,
             top1WatchWorn: top1WatchWorn,
             topWatch1ICON: topWatch1ICON,

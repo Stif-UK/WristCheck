@@ -269,7 +269,7 @@ class _DeveloperStatsState extends State<DeveloperStats> {
       children: [
         ListTile(
           title: const Text("Preview Annual Recap Animation"),
-          subtitle: const Text("Tap to view wristtrack_recap_23_11.riv Rive animation"),
+          subtitle: const Text("Tap to view annual rewind Rive animation"),
           onTap: () {
             Get.to(() => const AnimatedRecapPreviewPage());
           },
