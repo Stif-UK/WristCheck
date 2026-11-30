@@ -24,7 +24,8 @@ class LanguageSelection extends StatelessWidget {
             separatorBuilder: (context, index) => const Divider(thickness: 2),
             itemBuilder: (context, index) {
               final lang = LanguageEnum.values[index];
-              final isSelected = currentLocale.languageCode == lang.locale.languageCode;
+              final isSelected = currentLocale.languageCode == lang.locale.languageCode &&
+                  currentLocale.countryCode == lang.locale.countryCode;
 
               return ListTile(
                 title: Text(lang.name, style: Theme.of(context).textTheme.bodyLarge),

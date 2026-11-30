@@ -262,7 +262,8 @@ Future main() async{
                 Locale('de'),// German
                 Locale('ru'),// Russian
                 Locale('cs'),// Czech
-                Locale('it')// Italian
+                Locale('it'),// Italian
+                Locale('pt', 'BR'),// Brazilian Portuguese
               ],
               //Define deep links
               initialRoute: '/',

@@ -23,6 +23,7 @@
 		<string>cs</string>
 		<string>es</string>
 		<string>it</string>
+		<string>pt-BR</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>wristcheck</string>
