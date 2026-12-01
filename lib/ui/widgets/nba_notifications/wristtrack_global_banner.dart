@@ -1,3 +1,4 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -6,9 +7,72 @@ import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/ui/widgets/icons/wt_static_icon.dart';
 import 'package:wristcheck/util/global_notification_helper.dart';
 
-class WristtrackGlobalBanner extends StatelessWidget {
-  WristtrackGlobalBanner({super.key});
+class WristtrackGlobalBanner extends StatefulWidget {
+  const WristtrackGlobalBanner({
+    super.key,
+    this.onAnalyticsEvent,
+    this.onHandleBannerTap,
+  });
+
+  final void Function(String name, Map<String, Object> parameters)?
+      onAnalyticsEvent;
+  final void Function(BuildContext context, String actionUrl)?
+      onHandleBannerTap;
+
+  @override
+  State<WristtrackGlobalBanner> createState() => _WristtrackGlobalBannerState();
+}
+
+class _WristtrackGlobalBannerState extends State<WristtrackGlobalBanner> {
   final wristCheckController = Get.find<WristCheckController>();
+
+  FirebaseAnalytics? get _analytics {
+    try {
+      return FirebaseAnalytics.instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _logBannerShownIfNeeded();
+  }
+
+  String _truncateParam(String value) {
+    return value.length > 100 ? value.substring(0, 100) : value;
+  }
+
+  void _logEvent(String name, Map<String, Object> parameters) {
+    if (widget.onAnalyticsEvent != null) {
+      widget.onAnalyticsEvent!(name, parameters);
+      return;
+    }
+    _analytics?.logEvent(name: name, parameters: parameters);
+  }
+
+  void _logBannerShownIfNeeded() {
+    final String bannerId = wristCheckController.globalBannerId.value;
+    final String title = wristCheckController.globalBannerTitle.value;
+    final String message = wristCheckController.globalBannerMessage.value;
+    final String actionUrl = wristCheckController.globalBannerActionUrl.value;
+    final String bannerType =
+        wristCheckController.globalBannerType.value.toLowerCase();
+
+    final String bannerKey =
+        bannerId.isNotEmpty ? bannerId : '$title|$message|$actionUrl';
+    if (!wristCheckController.markGlobalBannerShownLogged(bannerKey)) {
+      return;
+    }
+
+    _logEvent('global_banner_shown', {
+      'banner_id': _truncateParam(bannerId),
+      'banner_type': _truncateParam(bannerType),
+      'has_action_url': actionUrl.isNotEmpty.toString(),
+      if (actionUrl.isNotEmpty) 'url': _truncateParam(actionUrl),
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +98,7 @@ class WristtrackGlobalBanner extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(4.0, 4.0, 0.0, 0.0),
                       child: IconButton(
                         icon: const FaIcon(FontAwesomeIcons.xmark),
-                        onPressed: () => wristCheckController.dismissGlobalBannerNotification(
-                          wristCheckController.globalBannerId.value,
-                        ),
+                        onPressed: _handleDismiss,
                       ),
                     )
                   ],
@@ -80,12 +142,12 @@ class WristtrackGlobalBanner extends StatelessWidget {
                     if (wristCheckController.globalBannerShowMore.value)
                       Obx(
                         () => TextButton(
+                          onPressed: _handleToggleShowMore,
                           child: Text(
                             wristCheckController.globalBannerExpanded.value
                                 ? (AppLocalizations.of(context)?.showLess ?? 'Show Less')
                                 : (AppLocalizations.of(context)?.showMore ?? 'Show More'),
                           ),
-                          onPressed: wristCheckController.toggleGlobalBannerShowMore,
                         ),
                       ),
                   ],
@@ -129,11 +191,59 @@ class WristtrackGlobalBanner extends StatelessWidget {
     }
   }
 
+  void _handleDismiss() {
+    final String bannerId = wristCheckController.globalBannerId.value;
+    final String bannerType =
+        wristCheckController.globalBannerType.value.toLowerCase();
+    final String actionUrl = wristCheckController.globalBannerActionUrl.value;
+
+    _logEvent('global_banner_dismissed', {
+      'banner_id': _truncateParam(bannerId),
+      'banner_type': _truncateParam(bannerType),
+      'has_action_url': actionUrl.isNotEmpty.toString(),
+    });
+
+    wristCheckController.dismissGlobalBannerNotification(bannerId);
+  }
+
+  void _handleToggleShowMore() {
+    final String bannerId = wristCheckController.globalBannerId.value;
+    final bool nextExpanded = !wristCheckController.globalBannerExpanded.value;
+
+    _logEvent('global_banner_show_more_toggled', {
+      'banner_id': _truncateParam(bannerId),
+      'expanded': nextExpanded.toString(),
+    });
+
+    wristCheckController.toggleGlobalBannerShowMore();
+  }
+
   void _handleTap(BuildContext context) {
-    String actionUrl = wristCheckController.globalBannerActionUrl.value;
+    final String bannerId = wristCheckController.globalBannerId.value;
+    final String bannerType =
+        wristCheckController.globalBannerType.value.toLowerCase();
+    final String actionUrl = wristCheckController.globalBannerActionUrl.value;
+
+    _logEvent('global_banner_clicked', {
+      'banner_id': _truncateParam(bannerId),
+      'banner_type': _truncateParam(bannerType),
+      'has_action_url': actionUrl.isNotEmpty.toString(),
+      if (actionUrl.isNotEmpty) 'url': _truncateParam(actionUrl),
+    });
+
     if (actionUrl.isNotEmpty) {
-      GlobalNotificationHelper.handleBannerTap(context, actionUrl);
+      _logEvent('global_banner_link_clicked', {
+        'url': _truncateParam(actionUrl),
+        'banner_id': _truncateParam(bannerId),
+        'banner_type': _truncateParam(bannerType),
+        'link_type': GlobalNotificationHelper.classifyActionUrl(actionUrl),
+      });
+
+      final tapHandler =
+          widget.onHandleBannerTap ?? GlobalNotificationHelper.handleBannerTap;
+      tapHandler(context, actionUrl);
     }
-    wristCheckController.dismissGlobalBannerNotification(wristCheckController.globalBannerId.value);
+
+    wristCheckController.dismissGlobalBannerNotification(bannerId);
   }
 }

@@ -12,13 +12,33 @@ import 'package:url_launcher/url_launcher.dart';
 
 class GlobalNotificationHelper {
 
+  static String classifyActionUrl(String actionUrl) {
+    if (actionUrl.isEmpty) return '';
+
+    final String lowerUrl = actionUrl.toLowerCase();
+
+    if (lowerUrl == '/store' ||
+        lowerUrl == '/review' ||
+        lowerUrl == 'wristcheck://store' ||
+        lowerUrl == 'wristcheck://review') {
+      return 'store_review';
+    }
+
+    if (lowerUrl.startsWith('/') || lowerUrl.startsWith('wristcheck://')) {
+      return 'deep_link';
+    }
+
+    return 'external_url';
+  }
+
   static void handleBannerTap(BuildContext context, String actionUrl) async {
     if (actionUrl.isEmpty) return;
 
-    String lowerUrl = actionUrl.toLowerCase();
+    final String lowerUrl = actionUrl.toLowerCase();
+    final String linkType = classifyActionUrl(actionUrl);
 
     // Check for special action deep links (e.g. store review / open store listing)
-    if (lowerUrl == '/store' || lowerUrl == '/review' || lowerUrl == 'wristcheck://store' || lowerUrl == 'wristcheck://review') {
+    if (linkType == 'store_review') {
       final InAppReview inAppReview = InAppReview.instance;
       try {
         await inAppReview.openStoreListing(appStoreId: "1642718252");
@@ -29,7 +49,7 @@ class GlobalNotificationHelper {
     }
 
     // Check if it's an internal deep link (starts with '/' or custom scheme like 'wristcheck://')
-    if (lowerUrl.startsWith('/') || lowerUrl.startsWith('wristcheck://')) {
+    if (linkType == 'deep_link') {
       String routePath = lowerUrl;
       if (lowerUrl.startsWith('wristcheck://')) {
         final uri = Uri.tryParse(actionUrl);

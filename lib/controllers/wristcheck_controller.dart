@@ -79,6 +79,7 @@ class WristCheckController extends GetxController {
   final globalBannerActionUrl = "".obs;
   final globalBannerExpanded = false.obs;
   final globalBannerType = "announcement".obs;
+  final Set<String> _loggedGlobalBannerShownKeys = <String>{};
 
   //Track the currently active notification to display in the header
   final activeNBA = Rxn<Widget>();
@@ -625,6 +626,10 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
 
   toggleGlobalBannerShowMore() {
     globalBannerExpanded(!globalBannerExpanded.value);
+  }
+
+  bool markGlobalBannerShownLogged(String key) {
+    return _loggedGlobalBannerShownKeys.add(key);
   }
 
 }
