@@ -13,8 +13,85 @@ import 'package:wristcheck/util/wristcheck_formatter.dart';
 import 'package:wristcheck/config.dart';
 import 'package:wristcheck/ui/widgets/animations/wt_annual_recap_animation.dart';
 
+class AnimatedRecapInputs {
+  const AnimatedRecapInputs({
+    required this.enoughData,
+    required this.categoryTracked,
+    required this.daysTracked,
+    required this.totalWearsTracked,
+    required this.watchesWorn,
+    required this.totalBought,
+    required this.totalSold,
+    required this.topWatchStyle,
+    required this.topStyleCount,
+    this.topStyleICON,
+    required this.top1Watch,
+    required this.top1WatchWorn,
+    required this.topWatch1ICON,
+    required this.top2Watch,
+    required this.top2WatchWorn,
+    required this.topWatch2ICON,
+    required this.top3Watch,
+    required this.top3WatchWorn,
+    required this.topWatch3ICON,
+    required this.springWatchTEXT,
+    required this.springWatch,
+    required this.summerWatchTEXT,
+    required this.summerWatch,
+    required this.autumnWatchTEXT,
+    required this.autumnWatch,
+    required this.winterWatchTEXT,
+    required this.winterWatch,
+    required this.timeSec,
+    required this.timeMin,
+    required this.timeHour,
+    required this.timeHourDIG,
+    required this.timeDay,
+    required this.timeDate,
+  });
+
+  final bool enoughData;
+  final bool categoryTracked;
+  final double daysTracked;
+  final double totalWearsTracked;
+  final double watchesWorn;
+  final double totalBought;
+  final double totalSold;
+  final String topWatchStyle;
+  final double topStyleCount;
+  final String? topStyleICON;
+  final String top1Watch;
+  final double top1WatchWorn;
+  final String topWatch1ICON;
+  final String top2Watch;
+  final double top2WatchWorn;
+  final String topWatch2ICON;
+  final String top3Watch;
+  final double top3WatchWorn;
+  final String topWatch3ICON;
+  final String springWatchTEXT;
+  final String springWatch;
+  final String summerWatchTEXT;
+  final String summerWatch;
+  final String autumnWatchTEXT;
+  final String autumnWatch;
+  final String winterWatchTEXT;
+  final String winterWatch;
+  final double timeSec;
+  final double timeMin;
+  final double timeHour;
+  final double timeHourDIG;
+  final String timeDay;
+  final double timeDate;
+}
+
 class AnimatedRecapPreviewPage extends StatefulWidget {
-  const AnimatedRecapPreviewPage({super.key});
+  const AnimatedRecapPreviewPage({
+    super.key,
+    this.customInputs,
+  });
+
+  final AnimatedRecapInputs? customInputs;
 
   static const int minWearsForRewind = 30;
 
@@ -87,79 +164,33 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     return computeTopWatchStyleAndCount(wornWatches).style;
   }
 
-  @override
-  State<AnimatedRecapPreviewPage> createState() => _AnimatedRecapPreviewPageState();
-}
-
-class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-  final ScreenshotController _screenshotController = ScreenshotController();
-  final GlobalKey _screenshotKey = GlobalKey();
-  bool _isSharing = false;
-  bool _hasLoggedFinalSlide = false;
-
-  late bool enoughData;
-  late double daysTracked;
-  late double totalWearsTracked;
-  late double watchesWorn;
-  late double totalBought;
-  late double totalSold;
-  late String topWatchStyle;
-  late double topStyleCount;
-
-  late String top1Watch;
-  late double top1WatchWorn;
-  late String topWatch1ICON;
-
-  late String top2Watch;
-  late double top2WatchWorn;
-  late String topWatch2ICON;
-
-  late String top3Watch;
-  late double top3WatchWorn;
-  late String topWatch3ICON;
-
-  late String springWatchTEXT;
-  late String springWatch;
-
-  late String summerWatchTEXT;
-  late String summerWatch;
-
-  late String autumnWatchTEXT;
-  late String autumnWatch;
-
-  late String winterWatchTEXT;
-  late String winterWatch;
-
-  late double timeSec;
-  late double timeMin;
-  late double timeHour;
-  late double timeHourDIG;
-  late String timeDay;
-  late double timeDate;
-
-  @override
-  void initState() {
-    super.initState();
-    analytics.setAnalyticsCollectionEnabled(true);
-    analytics.logScreenView(screenName: 'animated_wrist_rewind');
-    analytics.logEvent(name: 'animated_rewind_entered');
-    _load2026Data();
+  /// Returns true if any non-deleted watch has a non-blank category set.
+  @visibleForTesting
+  static bool hasCategoryTracked(List<Watches> watches) {
+    for (final watch in watches) {
+      if (watch.isDeleted == true) continue;
+      if (CategoryEnumLocalization.fromDbString(watch.category) !=
+          CategoryEnum.blank) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  void _load2026Data() {
+  /// Computes all 2026 rewind inputs from the user's current Hive watch database.
+  static AnimatedRecapInputs compute2026Inputs() {
     const year = 2026;
     final allWatches = Boxes.getAllNonArchivedWatches();
 
     // 0. Time & date inputs for "WristTrack rewind" clock physics animation
     final now = DateTime.now();
-    timeSec = now.second.toDouble();
-    timeMin = now.minute.toDouble();
-    timeHour = now.hour.toDouble();
-    timeHourDIG = (now.hour * 60 + now.minute).toDouble();
+    final double timeSec = now.second.toDouble();
+    final double timeMin = now.minute.toDouble();
+    final double timeHour = now.hour.toDouble();
+    final double timeHourDIG = (now.hour * 60 + now.minute).toDouble();
     const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    timeDay = days[now.weekday - 1];
-    timeDate = now.day.toDouble();
+    final String timeDay = days[now.weekday - 1];
+    final double timeDate = now.day.toDouble();
 
     // 1. Calculate daysTracked and totalWearsTracked for 2026
     int totalWears = 0;
@@ -174,21 +205,22 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
       }
     }
 
-    daysTracked = daysSet.length.toDouble();
-    totalWearsTracked = totalWears.toDouble();
-    enoughData = AnimatedRecapPreviewPage.hasEnoughDataForRewind(totalWears);
+    final double daysTracked = daysSet.length.toDouble();
+    final double totalWearsTracked = totalWears.toDouble();
+    final bool enoughData = hasEnoughDataForRewind(totalWears);
 
     // Count all non-deleted watches bought or sold in 2026 (including archived/sold watches,
     // regardless of whether they have wears recorded in 2026).
     final nonDeletedWatches = Boxes.getAllWatches()
         .where((watch) => watch.isDeleted != true)
         .toList();
-    final boughtAndSold = AnimatedRecapPreviewPage.computeBoughtAndSoldForYear(
+    final boughtAndSold = computeBoughtAndSoldForYear(
       nonDeletedWatches,
       year: year,
     );
-    totalBought = boughtAndSold.bought.toDouble();
-    totalSold = boughtAndSold.sold.toDouble();
+    final double totalBought = boughtAndSold.bought.toDouble();
+    final double totalSold = boughtAndSold.sold.toDouble();
+    final bool categoryTracked = hasCategoryTracked(nonDeletedWatches);
 
     // 2. Fetch watches worn in 2026 from WatchBox database (strictly 2026 for topStyle/topStyleCount)
     List<WornWatchesClass> worn2026Only = [];
@@ -202,17 +234,20 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
       worn2026.sort((a, b) => b.count.compareTo(a.count));
     } catch (_) {}
 
-    watchesWorn = worn2026.length.toDouble();
+    final double watchesWorn = worn2026.length.toDouble();
 
-    final topStyleResult = AnimatedRecapPreviewPage.computeTopWatchStyleAndCount(worn2026Only);
-    topWatchStyle = topStyleResult.style;
-    topStyleCount = topStyleResult.count.toDouble();
+    final topStyleResult = computeTopWatchStyleAndCount(worn2026Only);
+    final String topWatchStyle = topStyleResult.style;
+    final double topStyleCount = topStyleResult.count.toDouble();
 
     // Top 1 Watch
+    final String top1Watch;
+    final double top1WatchWorn;
+    final String topWatch1ICON;
     if (worn2026.isNotEmpty) {
       top1Watch = worn2026[0].watch.toString();
       top1WatchWorn = worn2026[0].count.toDouble();
-      topWatch1ICON = _mapCategoryToAnimationStyle(worn2026[0].watch.category);
+      topWatch1ICON = mapCategoryToAnimationStyle(worn2026[0].watch.category);
     } else {
       top1Watch = "N/A";
       top1WatchWorn = 0;
@@ -220,10 +255,13 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
     }
 
     // Top 2 Watch
+    final String top2Watch;
+    final double top2WatchWorn;
+    final String topWatch2ICON;
     if (worn2026.length > 1) {
       top2Watch = worn2026[1].watch.toString();
       top2WatchWorn = worn2026[1].count.toDouble();
-      topWatch2ICON = _mapCategoryToAnimationStyle(worn2026[1].watch.category);
+      topWatch2ICON = mapCategoryToAnimationStyle(worn2026[1].watch.category);
     } else {
       top2Watch = "N/A";
       top2WatchWorn = 0;
@@ -231,10 +269,13 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
     }
 
     // Top 3 Watch
+    final String top3Watch;
+    final double top3WatchWorn;
+    final String topWatch3ICON;
     if (worn2026.length > 2) {
       top3Watch = worn2026[2].watch.toString();
       top3WatchWorn = worn2026[2].count.toDouble();
-      topWatch3ICON = _mapCategoryToAnimationStyle(worn2026[2].watch.category);
+      topWatch3ICON = mapCategoryToAnimationStyle(worn2026[2].watch.category);
     } else {
       top3Watch = "N/A";
       top3WatchWorn = 0;
@@ -243,28 +284,57 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
 
     // 3. Seasonal Top Watches for 2026
     final spring = _getSeasonalTop(allWatches, [3, 4, 5], year);
-    springWatchTEXT = spring.$1;
-    springWatch = spring.$2;
-
     final summer = _getSeasonalTop(allWatches, [6, 7, 8], year);
-    summerWatchTEXT = summer.$1;
-    summerWatch = summer.$2;
-
     final autumn = _getSeasonalTop(allWatches, [9, 10, 11], year);
-    autumnWatchTEXT = autumn.$1;
-    autumnWatch = autumn.$2;
-
     final winter = _getSeasonalTop(allWatches, [12, 1, 2], year);
-    winterWatchTEXT = winter.$1;
-    winterWatch = winter.$2;
+
+    return AnimatedRecapInputs(
+      enoughData: enoughData,
+      categoryTracked: categoryTracked,
+      daysTracked: daysTracked,
+      totalWearsTracked: totalWearsTracked,
+      watchesWorn: watchesWorn,
+      totalBought: totalBought,
+      totalSold: totalSold,
+      topWatchStyle: topWatchStyle,
+      topStyleCount: topStyleCount,
+      top1Watch: top1Watch,
+      top1WatchWorn: top1WatchWorn,
+      topWatch1ICON: topWatch1ICON,
+      top2Watch: top2Watch,
+      top2WatchWorn: top2WatchWorn,
+      topWatch2ICON: topWatch2ICON,
+      top3Watch: top3Watch,
+      top3WatchWorn: top3WatchWorn,
+      topWatch3ICON: topWatch3ICON,
+      springWatchTEXT: spring.$1,
+      springWatch: spring.$2,
+      summerWatchTEXT: summer.$1,
+      summerWatch: summer.$2,
+      autumnWatchTEXT: autumn.$1,
+      autumnWatch: autumn.$2,
+      winterWatchTEXT: winter.$1,
+      winterWatch: winter.$2,
+      timeSec: timeSec,
+      timeMin: timeMin,
+      timeHour: timeHour,
+      timeHourDIG: timeHourDIG,
+      timeDay: timeDay,
+      timeDate: timeDate,
+    );
   }
 
-  (String text, String icon) _getSeasonalTop(List<Watches> watches, List<int> months, int targetYear) {
+  static (String text, String icon) _getSeasonalTop(
+    List<Watches> watches,
+    List<int> months,
+    int targetYear,
+  ) {
     final Map<Watches, int> watchCounts = {};
     for (final watch in watches) {
       final c = watch.wearList.where((d) {
         if (months.contains(12) && d.month == 12) {
-          return (d.year == targetYear - 1 || d.year == targetYear) && months.contains(d.month);
+          return (d.year == targetYear - 1 || d.year == targetYear) &&
+              months.contains(d.month);
         }
         return d.year == targetYear && months.contains(d.month);
       }).length;
@@ -290,10 +360,10 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
         topWatch = watch;
       }
     });
-    return (topWatch!.toString(), _mapCategoryToAnimationStyle(topWatch!.category));
+    return (topWatch!.toString(), mapCategoryToAnimationStyle(topWatch!.category));
   }
 
-  String _mapCategoryToAnimationStyle(String? categoryStr) {
+  static String mapCategoryToAnimationStyle(String? categoryStr) {
     final category = WristCheckFormatter.getCategoryEnum(categoryStr);
     switch (category) {
       case CategoryEnum.digital:
@@ -325,6 +395,28 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
       case CategoryEnum.blank:
         return 'DIVER';
     }
+  }
+
+  @override
+  State<AnimatedRecapPreviewPage> createState() => _AnimatedRecapPreviewPageState();
+}
+
+class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
+  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  final ScreenshotController _screenshotController = ScreenshotController();
+  final GlobalKey _screenshotKey = GlobalKey();
+  bool _isSharing = false;
+  bool _hasLoggedFinalSlide = false;
+
+  late final AnimatedRecapInputs _inputs;
+
+  @override
+  void initState() {
+    super.initState();
+    analytics.setAnalyticsCollectionEnabled(true);
+    analytics.logScreenView(screenName: 'animated_wrist_rewind');
+    analytics.logEvent(name: 'animated_rewind_entered');
+    _inputs = widget.customInputs ?? AnimatedRecapPreviewPage.compute2026Inputs();
   }
 
   void _onFinalSlide() {
@@ -405,37 +497,39 @@ class _AnimatedRecapPreviewPageState extends State<AnimatedRecapPreviewPage> {
             fallbackIconDimensions: 200,
             onScreenshotTrigger: _shareRecap,
             onFinalSlide: _onFinalSlide,
-            enoughData: enoughData,
-            daysTracked: daysTracked,
-            totalWearsTracked: totalWearsTracked,
-            watchesWorn: watchesWorn,
-            totalBought: totalBought,
-            totalSold: totalSold,
-            topWatchStyle: topWatchStyle,
-            topStyleCount: topStyleCount,
-            top1Watch: top1Watch,
-            top1WatchWorn: top1WatchWorn,
-            topWatch1ICON: topWatch1ICON,
-            top2Watch: top2Watch,
-            top2WatchWorn: top2WatchWorn,
-            topWatch2ICON: topWatch2ICON,
-            top3Watch: top3Watch,
-            top3WatchWorn: top3WatchWorn,
-            topWatch3ICON: topWatch3ICON,
-            springWatchTEXT: springWatchTEXT,
-            springWatch: springWatch,
-            summerWatchTEXT: summerWatchTEXT,
-            summerWatch: summerWatch,
-            autumnWatchTEXT: autumnWatchTEXT,
-            autumnWatch: autumnWatch,
-            winterWatchTEXT: winterWatchTEXT,
-            winterWatch: winterWatch,
-            timeSec: timeSec,
-            timeMin: timeMin,
-            timeHour: timeHour,
-            timeHourDIG: timeHourDIG,
-            timeDay: timeDay,
-            timeDate: timeDate,
+            enoughData: _inputs.enoughData,
+            daysTracked: _inputs.daysTracked,
+            totalWearsTracked: _inputs.totalWearsTracked,
+            watchesWorn: _inputs.watchesWorn,
+            totalBought: _inputs.totalBought,
+            totalSold: _inputs.totalSold,
+            topWatchStyle: _inputs.topWatchStyle,
+            topStyleCount: _inputs.topStyleCount,
+            topStyleICON: _inputs.topStyleICON,
+            categoryTracked: _inputs.categoryTracked,
+            top1Watch: _inputs.top1Watch,
+            top1WatchWorn: _inputs.top1WatchWorn,
+            topWatch1ICON: _inputs.topWatch1ICON,
+            top2Watch: _inputs.top2Watch,
+            top2WatchWorn: _inputs.top2WatchWorn,
+            topWatch2ICON: _inputs.topWatch2ICON,
+            top3Watch: _inputs.top3Watch,
+            top3WatchWorn: _inputs.top3WatchWorn,
+            topWatch3ICON: _inputs.topWatch3ICON,
+            springWatchTEXT: _inputs.springWatchTEXT,
+            springWatch: _inputs.springWatch,
+            summerWatchTEXT: _inputs.summerWatchTEXT,
+            summerWatch: _inputs.summerWatch,
+            autumnWatchTEXT: _inputs.autumnWatchTEXT,
+            autumnWatch: _inputs.autumnWatch,
+            winterWatchTEXT: _inputs.winterWatchTEXT,
+            winterWatch: _inputs.winterWatch,
+            timeSec: _inputs.timeSec,
+            timeMin: _inputs.timeMin,
+            timeHour: _inputs.timeHour,
+            timeHourDIG: _inputs.timeHourDIG,
+            timeDay: _inputs.timeDay,
+            timeDate: _inputs.timeDate,
           ),
         ),
       ),

@@ -121,10 +121,42 @@ void main() {
     });
   });
 
+  group('AnimatedRecapPreviewPage.hasCategoryTracked', () {
+    test('returns false when watch list is empty', () {
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked([]), isFalse);
+    });
+
+    test('returns false when all watch categories are null, blank, or Not Selected', () {
+      final watches = [
+        _makeWatch('Watch 1', null),
+        _makeWatch('Watch 2', ''),
+        _makeWatch('Watch 3', 'Not Selected'),
+      ];
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
+    });
+
+    test('ignores deleted watches and returns false if only deleted watch has category', () {
+      final watches = [
+        _makeWatch('ActiveBlank', null),
+        _makeWatch('DeletedWithCat', 'Diver')..isDeleted = true,
+      ];
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
+    });
+
+    test('returns true when at least one non-deleted watch has a category', () {
+      final watches = [
+        _makeWatch('Watch 1', null),
+        _makeWatch('Watch 2', 'Not Selected'),
+        _makeWatch('Watch 3', 'Dress'),
+      ];
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isTrue);
+    });
+  });
+
   group('WTAnnualRecapAnimation Rive asset integration', () {
-    test('loads assets/animation/wristtrack_rewind 30_11 v3.riv from Flutter asset bundle', () async {
+    test('loads assets/animation/wristtrack_rewind 01_12.riv from Flutter asset bundle', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final data = await rootBundle.load('assets/animation/wristtrack_rewind 30_11 v3.riv');
+      final data = await rootBundle.load('assets/animation/wristtrack_rewind 01_12.riv');
       final bytes = data.buffer.asUint8List();
 
       expect(bytes.length, greaterThan(4));

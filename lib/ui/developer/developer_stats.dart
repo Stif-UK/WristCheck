@@ -11,9 +11,9 @@ import 'package:wristcheck/copy/dialogs.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/privacy/biometric_lock_wrapper.dart';
 import 'package:wristcheck/ui/developer/developer_accuracy_view.dart';
+import 'package:wristcheck/ui/developer/developer_rewind_config_page.dart';
 import 'package:wristcheck/ui/developer/raw_data_view.dart';
 import 'package:wristcheck/ui/onboarding.dart';
-import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wristtrack_global_banner.dart';
 import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/util/wristcheck_formatter.dart';
@@ -269,9 +269,10 @@ class _DeveloperStatsState extends State<DeveloperStats> {
       children: [
         ListTile(
           title: const Text("Preview Annual Recap Animation"),
-          subtitle: const Text("Tap to view annual rewind Rive animation"),
+          subtitle: const Text("Configure watch data or custom inputs for annual rewind"),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
           onTap: () {
-            Get.to(() => const AnimatedRecapPreviewPage());
+            Get.to(() => const DeveloperRewindConfigPage());
           },
         ),
         const Divider(thickness: 2,),
