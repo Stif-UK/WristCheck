@@ -157,7 +157,7 @@ class WristCheckController extends GetxController {
 
     // Run underlying checks to populate showRecapNotification, showDonationPrompt, showGoProNotification
     await checkForRecapNotification();
-    await checkForDonationNotification();
+    await checkForDonationNotification(nowOverride: now);
     await checkForGoProNotification();
     await checkForGlobalBannerNotification();
 
@@ -179,25 +179,30 @@ class WristCheckController extends GetxController {
     }
   }
 
-  checkForDonationNotification() async {
+  checkForDonationNotification({
+    DateTime? nowOverride,
+    Future<String> Function()? purchaseDateFetcher,
+  }) async {
     //If the app is not pro, exit immediately
     if(!isAppPro.value) {
       showDonationPrompt(false);
       return;
-    } 
-    
-    DateTime now = DateTime.now();
+    }
+
+    DateTime now = nowOverride ?? DateTime.now();
     //Check greater than 365 days since last donation
-    String purchaseDateStr = await PurchaseApi.getAppPurchaseDate(false);
-    if (purchaseDateStr == "Not Found") {
+    String purchaseDateStr = await (purchaseDateFetcher != null
+        ? purchaseDateFetcher()
+        : PurchaseApi.getAppPurchaseDate(false));
+    DateTime? lastPurchaseDate = DateTime.tryParse(purchaseDateStr);
+    if (lastPurchaseDate == null) {
       showDonationPrompt(false);
       return;
     }
-    
-    DateTime lastPurchaseDate = DateTime.parse(purchaseDateStr);
+
     int daysSinceLastPurchase = now.difference(lastPurchaseDate).inDays;
     daysSinceLastDonation(daysSinceLastPurchase);
-    
+
     bool purchasedOver365 = daysSinceLastPurchase > 365;
     if(purchasedOver365){
       //If yes, check if the last notification dismissed was over 365 days ago

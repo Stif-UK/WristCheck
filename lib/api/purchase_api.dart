@@ -42,12 +42,38 @@ class PurchaseApi{
     }
   }
 
+  static String resolveAppPurchaseDate(CustomerInfo customerInfo, {required bool first}) {
+    final parsedDates = <({DateTime date, String raw})>[];
+
+    void addCandidate(String? rawDate) {
+      if (rawDate == null || rawDate.isEmpty) return;
+      final parsed = DateTime.tryParse(rawDate);
+      if (parsed != null) {
+        parsedDates.add((date: parsed.toUtc(), raw: rawDate));
+      }
+    }
+
+    for (final transaction in customerInfo.nonSubscriptionTransactions) {
+      addCandidate(transaction.purchaseDate);
+    }
+    for (final dateStr in customerInfo.allPurchaseDates.values) {
+      addCandidate(dateStr);
+    }
+
+    if (parsedDates.isEmpty) {
+      return "Not Found";
+    }
+
+    parsedDates.sort((a, b) => a.date.compareTo(b.date));
+    return first ? parsedDates.first.raw : parsedDates.last.raw;
+  }
+
   static Future<String> getAppPurchaseDate(bool first) async {
     String returnString = "Not Found";
     if (WristCheckPreferences.getAppPurchasedStatus() ?? false) {
       try {
         CustomerInfo customerInfo = await Purchases.getCustomerInfo().timeout(const Duration(seconds: 5));
-        returnString = first? customerInfo.allPurchaseDates.values.last.toString(): customerInfo.allPurchaseDates.values.first.toString() ;
+        returnString = resolveAppPurchaseDate(customerInfo, first: first);
       } on PlatformException catch (e) {
         WristCheckErrorHandling.surfacePlatformError(e);
       } catch (_) {}

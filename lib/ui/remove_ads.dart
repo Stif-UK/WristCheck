@@ -5,6 +5,7 @@ import 'package:wristcheck/api/purchase_api.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/copy/remove_ads_copy.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
+import 'package:wristcheck/ui/widgets/nba_notifications/donation_notification.dart';
 import 'package:wristcheck/ui/widgets/paywall_widget.dart';
 
 class RemoveAds extends StatefulWidget {
@@ -120,9 +121,14 @@ class _RemoveAdsState extends State<RemoveAds> {
           //Pop context first - this will allow any exception dialog to show without being blocked by the bottom sheet.
           Navigator.pop(context);
           bool success = await PurchaseApi.purchasePackage(package);
-                    if (success) {
+          if (success) {
             var fryerController = Get.put(WristCheckController());
-            fryerController.updateAppPurchaseStatus();
+            await fryerController.updateAppPurchaseStatus();
+            await fryerController.checkForDonationNotification();
+            if (!fryerController.showDonationPrompt.value &&
+                fryerController.activeNBA.value is DonationNotification) {
+              fryerController.activeNBA(const SizedBox.shrink());
+            }
           }
 
 

@@ -678,11 +678,15 @@ class _DeveloperStatsState extends State<DeveloperStats> {
   }
 
   Future<String> getPurchaseDate() async {
-    return  WristCheckPreferences.getAppPurchasedStatus() ?? false ? WristCheckFormatter.getFormattedDate(DateTime.parse(await PurchaseApi.getAppPurchaseDate(true))): "N/A";
+    if (!(WristCheckPreferences.getAppPurchasedStatus() ?? false)) return "N/A";
+    final parsed = DateTime.tryParse(await PurchaseApi.getAppPurchaseDate(true));
+    return parsed != null ? WristCheckFormatter.getFormattedDate(parsed) : "N/A";
   }
 
   Future<String> getLastDonationDate() async{
-    return WristCheckPreferences.getAppPurchasedStatus() ?? false ? WristCheckFormatter.getFormattedDate(DateTime.parse(await PurchaseApi.getAppPurchaseDate(false))): "N/A";
+    if (!(WristCheckPreferences.getAppPurchasedStatus() ?? false)) return "N/A";
+    final parsed = DateTime.tryParse(await PurchaseApi.getAppPurchaseDate(false));
+    return parsed != null ? WristCheckFormatter.getFormattedDate(parsed) : "N/A";
   }
 
   Future<String> getLastEntilementCheck() async{
