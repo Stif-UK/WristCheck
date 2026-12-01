@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:wristcheck/controllers/watchview_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/model/enums/watch_status_enum.dart';
@@ -15,6 +14,7 @@ import 'package:wristcheck/ui/watch/rows/purchased_from_row.dart';
 import 'package:wristcheck/ui/watch/rows/sold_price_row.dart';
 import 'package:wristcheck/ui/watch/rows/sold_to_row.dart';
 import 'package:wristcheck/ui/widgets/responsive_two_column_grid.dart';
+import 'package:wristcheck/util/wristcheck_formatter.dart';
 
 class ValueTab extends StatelessWidget {
   ValueTab({super.key,
@@ -121,10 +121,8 @@ class ValueTab extends StatelessWidget {
                   child: Text(
                     costPerWear == 0
                         ? l10n.na
-                        : NumberFormat.simpleCurrency(
-                            locale: locale,
-                            decimalDigits: null,
-                          ).format(costPerWear),
+                        : WristCheckFormatter.getCurrencyFormat(locale)
+                            .format(costPerWear),
                     style: headlineSmall,
                   ),
                 ),

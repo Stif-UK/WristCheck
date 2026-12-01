@@ -2032,6 +2032,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get currencyTurkishLira => 'Turecká lira';
 
   @override
+  String get currencySaudiRiyal => 'Saúdský rijál';
+
+  @override
   String get caseMaterialNotEntered => 'Nezadáno';
 
   @override

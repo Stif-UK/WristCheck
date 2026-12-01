@@ -250,6 +250,9 @@ class WristCheckFormatter{
       case LocationEnum.tur:
         returnText = "tr_TR";
         break;
+      case LocationEnum.sar:
+        returnText = "ar_SA";
+        break;
     }
     return returnText;
   }
@@ -320,6 +323,10 @@ class WristCheckFormatter{
         break;
       case "tr_TR":
         returnNum = LocationEnum.tur;
+        break;
+      case "ar_SA":
+      case "en_SA":
+        returnNum = LocationEnum.sar;
         break;
       default:
         returnNum = LocationEnum.us;
@@ -394,6 +401,9 @@ class WristCheckFormatter{
         break;
       case LocationEnum.tur:
         returnString = AppLocalizations.of(Get.context!)!.currencyTurkishLira;
+        break;
+      case LocationEnum.sar:
+        returnString = AppLocalizations.of(Get.context!)!.currencySaudiRiyal;
         break;
     }
 
@@ -512,8 +522,23 @@ static String getLocalizedDecimal(double? value, [int? fixedDigits]){
     return formatter.format(value);
 }
 
+static NumberFormat getCurrencyFormat(String locale, {int? decimalDigits}){
+    if (locale == "ar_SA" || locale == "en_SA") {
+      return NumberFormat.currency(
+        locale: "en_US",
+        name: "SAR",
+        symbol: "SAR ",
+        decimalDigits: decimalDigits,
+      );
+    }
+    return NumberFormat.simpleCurrency(
+      locale: locale,
+      decimalDigits: decimalDigits,
+    );
+}
+
 static String getCurrencyValue(String locale, int price, int? digits){
-    String returnText = price == 0 ? "": NumberFormat.simpleCurrency(locale: locale, decimalDigits: digits).format(price);
+    String returnText = price == 0 ? "": getCurrencyFormat(locale, decimalDigits: digits).format(price);
 
     return returnText;
 }

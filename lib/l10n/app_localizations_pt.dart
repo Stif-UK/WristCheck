@@ -2017,6 +2017,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get currencyTurkishLira => 'Lira Turca';
 
   @override
+  String get currencySaudiRiyal => 'Riyal Saudita';
+
+  @override
   String get caseMaterialNotEntered => 'Não Informado';
 
   @override
@@ -4992,6 +4995,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get currencyTurkishLira => 'Lira Turca';
+
+  @override
+  String get currencySaudiRiyal => 'Riyal Saudita';
 
   @override
   String get caseMaterialNotEntered => 'Não Informado';

@@ -2001,6 +2001,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyTurkishLira => 'Turkish Lira';
 
   @override
+  String get currencySaudiRiyal => 'Saudi Riyal';
+
+  @override
   String get caseMaterialNotEntered => 'Not Entered';
 
   @override

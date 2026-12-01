@@ -2,7 +2,6 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/copy/value_stats_help_copy.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
@@ -37,7 +36,7 @@ class ValueData extends StatelessWidget {
               ListTile(
                 leading: const FaIcon(FontAwesomeIcons.dollarSign),
                 title: Text(l!.collectionCost),
-                subtitle: Text(collectionCost == 0 ? l.noValue: NumberFormat.simpleCurrency(locale: locale, decimalDigits: 0).format(collectionCost),
+                subtitle: Text(collectionCost == 0 ? l.noValue: WristCheckFormatter.getCurrencyFormat(locale, decimalDigits: 0).format(collectionCost),
                 style: Theme.of(context).textTheme.bodyLarge,),
                 trailing: IconButton(
                   icon: const FaIcon(FontAwesomeIcons.question),
@@ -50,7 +49,7 @@ class ValueData extends StatelessWidget {
               ListTile(
                 leading: const FaIcon(FontAwesomeIcons.sackDollar),
                 title: Text(l.totalSpend),
-                subtitle: Text(totalSpend == 0 ? l.noValue: NumberFormat.simpleCurrency(locale: locale, decimalDigits: 0).format(totalSpend),
+                subtitle: Text(totalSpend == 0 ? l.noValue: WristCheckFormatter.getCurrencyFormat(locale, decimalDigits: 0).format(totalSpend),
                   style: Theme.of(context).textTheme.bodyLarge,),
                 trailing: IconButton(
                   icon: const FaIcon(FontAwesomeIcons.question),
@@ -63,7 +62,7 @@ class ValueData extends StatelessWidget {
               ListTile(
                 leading: const FaIcon(FontAwesomeIcons.handHoldingDollar),
                 title: Text(l.totalSold),
-                subtitle: Text(totalSoldValue == 0 ? l.noValue : NumberFormat.simpleCurrency(locale: locale, decimalDigits: 0).format(totalSoldValue),
+                subtitle: Text(totalSoldValue == 0 ? l.noValue : WristCheckFormatter.getCurrencyFormat(locale, decimalDigits: 0).format(totalSoldValue),
                   style: Theme.of(context).textTheme.bodyLarge,),
                 trailing: IconButton(
                   icon: const FaIcon(FontAwesomeIcons.question),
@@ -84,7 +83,7 @@ class ValueData extends StatelessWidget {
                       style: const TextStyle(fontStyle: FontStyle.italic),
                     ),
                     Text(
-                      totalCollectionValue == 0 ? l.noValue : NumberFormat.simpleCurrency(locale: locale, decimalDigits: 0).format(totalCollectionValue),
+                      totalCollectionValue == 0 ? l.noValue : WristCheckFormatter.getCurrencyFormat(locale, decimalDigits: 0).format(totalCollectionValue),
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ],

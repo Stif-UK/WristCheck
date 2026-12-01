@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/controllers/collection_stats_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
@@ -80,7 +79,7 @@ class _CostPerWearChartState extends State<CostPerWearChart> {
   }
 
   String _getLabelSuffix(CostPerWearData data, String locale){
-    return widget.showData ? ": ${NumberFormat.simpleCurrency(locale: locale, decimalDigits: null).format(data.costPerWear)}":
+    return widget.showData ? ": ${WristCheckFormatter.getCurrencyFormat(locale).format(data.costPerWear)}":
     "";
   }
 }

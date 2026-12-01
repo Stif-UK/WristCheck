@@ -3767,6 +3767,12 @@ abstract class AppLocalizations {
   /// **'Turkish Lira'**
   String get currencyTurkishLira;
 
+  /// No description provided for @currencySaudiRiyal.
+  ///
+  /// In en, this message translates to:
+  /// **'Saudi Riyal'**
+  String get currencySaudiRiyal;
+
   /// No description provided for @caseMaterialNotEntered.
   ///
   /// In en, this message translates to:

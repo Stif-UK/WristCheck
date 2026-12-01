@@ -2040,6 +2040,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get currencyTurkishLira => 'Турецкая лира';
 
   @override
+  String get currencySaudiRiyal => 'Саудовский риял';
+
+  @override
   String get caseMaterialNotEntered => 'Не указан';
 
   @override

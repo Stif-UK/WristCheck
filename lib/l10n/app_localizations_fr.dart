@@ -2029,6 +2029,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get currencyTurkishLira => 'Livre turque';
 
   @override
+  String get currencySaudiRiyal => 'Riyal saoudien';
+
+  @override
   String get caseMaterialNotEntered => 'Non renseigné';
 
   @override

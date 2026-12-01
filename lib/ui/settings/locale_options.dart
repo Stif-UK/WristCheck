@@ -3,7 +3,6 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:wristcheck/config.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
@@ -138,7 +137,7 @@ class _LocationOptionsState extends State<LocationOptions> {
                   // ),
                   // Obx(()=> Text(DateFormat.yMd(WristCheckFormatter.getLocaleString(wristCheckController.locale.value)).format(DateTime.now()))),
 
-                  Obx(()=> Text(NumberFormat.simpleCurrency(locale: WristCheckFormatter.getLocaleString(wristCheckController.locale.value), decimalDigits: null).format(12345.99),
+                  Obx(()=> Text(WristCheckFormatter.getCurrencyFormat(WristCheckFormatter.getLocaleString(wristCheckController.locale.value)).format(12345.99),
                         style: Theme.of(context).textTheme.headlineMedium,)),
                   const Divider(thickness: 2,),
                   Padding(
