@@ -14,6 +14,35 @@ import 'package:wristcheck/ui/developer/developer_stats.dart';
 import 'package:wristcheck/ui/more_menu/more_menu.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wrist_rewind_2026_notification.dart';
 
+Future<void> _seed2026Wears(int count, {String status = 'In Collection', bool? isDeleted}) async {
+  final box = Hive.box<Watches>('WatchBox');
+  final watch = Watches()
+    ..manufacturer = 'Omega'
+    ..model = 'Speedmaster'
+    ..favourite = false
+    ..status = status
+    ..isDeleted = isDeleted
+    ..wearList = List.generate(
+      count,
+      (i) => DateTime(2026, (i ~/ 28) + 1, (i % 28) + 1),
+    );
+  await box.add(watch);
+}
+
+Future<void> _seed2025Wears(int count) async {
+  final box = Hive.box<Watches>('WatchBox');
+  final watch = Watches()
+    ..manufacturer = 'Seiko'
+    ..model = 'Alpinist'
+    ..favourite = false
+    ..status = 'In Collection'
+    ..wearList = List.generate(
+      count,
+      (i) => DateTime(2025, (i ~/ 28) + 1, (i % 28) + 1),
+    );
+  await box.add(watch);
+}
+
 void main() {
   late Directory tempDir;
 
@@ -51,6 +80,7 @@ void main() {
 
   group('2026 Wrist Rewind NBA banner lifecycle', () {
     test('does not show or start 7-day window when notification remote config is false even if more menu config is true', () async {
+      await _seed2026Wears(30);
       final day1 = DateTime(2026, 12, 1, 10, 0);
       await WristCheckPreferences.setLastNBADate(day1);
       final controller = Get.put(WristCheckController());
@@ -67,7 +97,43 @@ void main() {
       expect(WristCheckPreferences.getWristRewind2026FirstShown(), isNull);
     });
 
-    test('shows notification banner independently when wrist_rewind_2026 is false and wrist_rewind_2026_notification is true', () async {
+    test('does not show or start 7-day window when user has fewer than 30 tracked wears in 2026', () async {
+      await _seed2026Wears(29);
+      await _seed2025Wears(40);
+      await _seed2026Wears(10, status: 'Archived');
+      await _seed2026Wears(10, isDeleted: true);
+
+      final day1 = DateTime(2026, 12, 1, 10, 0);
+      await WristCheckPreferences.setLastNBADate(day1);
+      final controller = Get.put(WristCheckController());
+
+      await controller.checkForNotifications(
+        nowOverride: day1,
+        wristRewindEnabledOverride: true,
+        wristRewindNotificationEnabledOverride: true,
+      );
+
+      expect(controller.showWristRewind2026Notification.value, isTrue);
+      expect(controller.activeNBA.value, isNot(isA<WristRewind2026Notification>()));
+      expect(WristCheckPreferences.getWristRewind2026FirstShown(), isNull);
+
+      // Adding 1 more non-archived wear in 2026 brings total to 30 and unlocks the banner
+      await _seed2026Wears(1);
+      await controller.checkForNotifications(
+        nowOverride: day1.add(const Duration(hours: 1)),
+        wristRewindEnabledOverride: true,
+        wristRewindNotificationEnabledOverride: true,
+      );
+
+      expect(controller.activeNBA.value, isA<WristRewind2026Notification>());
+      expect(
+        WristCheckPreferences.getWristRewind2026FirstShown(),
+        day1.add(const Duration(hours: 1)),
+      );
+    });
+
+    test('shows notification banner independently when wrist_rewind_2026 is false and wrist_rewind_2026_notification is true with >= 30 wears in 2026', () async {
+      await _seed2026Wears(30);
       final day1 = DateTime(2026, 12, 1, 10, 0);
       await WristCheckPreferences.setLastNBADate(day1);
       final controller = Get.put(WristCheckController());
@@ -85,6 +151,7 @@ void main() {
     });
 
     test('stays active for 7 days across sessions and same-day restarts until expired', () async {
+      await _seed2026Wears(35);
       final day1 = DateTime(2026, 12, 1, 10, 0);
       await WristCheckPreferences.setLastNBADate(day1);
 
@@ -128,6 +195,7 @@ void main() {
     });
 
     test('remains hidden once dismissed or followed', () async {
+      await _seed2026Wears(30);
       final day1 = DateTime(2026, 12, 1, 10, 0);
       final controller = Get.put(WristCheckController());
 
@@ -180,6 +248,7 @@ void main() {
     });
 
     test('getWristRewind2026CountdownStatus and resetWristRewind2026Notification track and reset countdown', () async {
+      await _seed2026Wears(30);
       final day1 = DateTime(2026, 12, 1, 10, 0);
       final controller = Get.put(WristCheckController());
 
@@ -187,6 +256,8 @@ void main() {
       var status = controller.getWristRewind2026CountdownStatus(nowOverride: day1);
       expect(status.firstShown, isNull);
       expect(status.isActive, isFalse);
+      expect(status.hasEnoughData, isTrue);
+      expect(status.trackedWears2026, 30);
 
       // Start countdown
       await controller.checkForNotifications(
@@ -219,6 +290,7 @@ void main() {
     });
 
     testWidgets('DeveloperStats Notifications tab shows countdown status and resets on button tap', (tester) async {
+      await _seed2026Wears(30);
       final controller = Get.put(WristCheckController());
       final startedAt = DateTime.now().subtract(const Duration(days: 2));
       await WristCheckPreferences.setWristRewind2026FirstShown(startedAt);
@@ -239,6 +311,7 @@ void main() {
       expect(find.textContaining('Status: Dismissed / Followed'), findsOneWidget);
       expect(find.textContaining('Banner Config (wrist_rewind_2026_notification): true'), findsOneWidget);
       expect(find.textContaining('More Menu Config (wrist_rewind_2026): false'), findsOneWidget);
+      expect(find.textContaining('2026 Tracked Wears: 30 / 30 (Eligible: true)'), findsOneWidget);
       expect(find.textContaining('Dismissed: true'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Reset 7-day countdown'));
@@ -250,6 +323,31 @@ void main() {
       expect(find.textContaining('Dismissed: false'), findsOneWidget);
       expect(find.textContaining('6d 23h'), findsOneWidget);
       expect(controller.activeNBA.value, isA<WristRewind2026Notification>());
+    });
+
+    testWidgets('DeveloperStats Notifications tab shows ineligible status when < 30 wears in 2026', (tester) async {
+      await _seed2026Wears(12);
+      Get.put(WristCheckController());
+
+      await tester.pumpWidget(
+        const GetMaterialApp(
+          home: DeveloperStats(
+            initialTabIndex: 3,
+            wristRewindEnabledOverride: true,
+            wristRewindNotificationEnabledOverride: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.textContaining('Status: Inactive (< 30 wears in 2026: 12/30)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('2026 Tracked Wears: 12 / 30 (Eligible: false)'),
+        findsOneWidget,
+      );
     });
 
     test('MoreMenu avoids mediumRectangle ad sizing and chooses compact ad sizes', () {

@@ -95,9 +95,36 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
 
   static const int minWearsForRewind = 30;
 
-  @visibleForTesting
   static bool hasEnoughDataForRewind(int totalWears2026) {
     return totalWears2026 >= minWearsForRewind;
+  }
+
+  /// Counts the total number of tracked wears in [year] across [watches],
+  /// ignoring deleted watches.
+  static int countTrackedWearsForYear(
+    List<Watches> watches, {
+    int year = 2026,
+  }) {
+    int totalWears = 0;
+    for (final watch in watches) {
+      if (watch.isDeleted == true) continue;
+      for (final date in watch.wearList) {
+        if (date.year == year) {
+          totalWears++;
+        }
+      }
+    }
+    return totalWears;
+  }
+
+  /// Returns true if [watches] contains at least [minWearsForRewind] tracked wears in [year].
+  static bool hasEnoughDataForRewindFromWatches(
+    List<Watches> watches, {
+    int year = 2026,
+  }) {
+    return hasEnoughDataForRewind(
+      countTrackedWearsForYear(watches, year: year),
+    );
   }
 
   /// Counts how many non-deleted watches have [purchaseDate] or [soldDate] in [year],
@@ -197,6 +224,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     final Set<String> daysSet = {};
 
     for (final watch in allWatches) {
+      if (watch.isDeleted == true) continue;
       for (final date in watch.wearList) {
         if (date.year == year) {
           totalWears++;

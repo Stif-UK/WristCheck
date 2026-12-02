@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:hive_ce/hive.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:wristcheck/api/purchase_api.dart';
 import 'package:wristcheck/boxes.dart';
@@ -26,6 +27,7 @@ import 'package:wristcheck/ui/widgets/nba_notifications/go_pro_notification.dart
 import 'package:wristcheck/ui/widgets/nba_notifications/wrist_recap_notification.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wrist_rewind_2026_notification.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wristtrack_global_banner.dart';
+import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
 import 'package:wristcheck/util/wristcheck_formatter.dart';
 
 class WristCheckController extends GetxController {
@@ -124,6 +126,7 @@ class WristCheckController extends GetxController {
     DateTime? nowOverride,
     bool? wristRewindEnabledOverride,
     bool? wristRewindNotificationEnabledOverride,
+    List<Watches>? watchesOverride,
   }) async {
     DateTime now = nowOverride ?? DateTime.now();
 
@@ -136,6 +139,7 @@ class WristCheckController extends GetxController {
     if (await checkForWristRewind2026Notification(
       enabledOverride: wristRewindNotificationEnabledOverride,
       nowOverride: now,
+      watchesOverride: watchesOverride,
     )) {
       if (activeNBA.value is! WristRewind2026Notification) {
         activeNBA(WristRewind2026Notification());
@@ -501,13 +505,46 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
     }
   }
 
+  static int getTrackedWears2026Count({
+    List<Watches>? watchesOverride,
+  }) {
+    if (watchesOverride != null) {
+      return AnimatedRecapPreviewPage.countTrackedWearsForYear(
+        watchesOverride,
+        year: 2026,
+      );
+    }
+    if (!Hive.isBoxOpen('WatchBox')) {
+      return 0;
+    }
+    return AnimatedRecapPreviewPage.countTrackedWearsForYear(
+      Boxes.getAllNonArchivedWatches(),
+      year: 2026,
+    );
+  }
+
+  static bool hasEnoughDataForWristRewind2026Notification({
+    List<Watches>? watchesOverride,
+  }) {
+    return AnimatedRecapPreviewPage.hasEnoughDataForRewind(
+      getTrackedWears2026Count(watchesOverride: watchesOverride),
+    );
+  }
+
   Future<bool> checkForWristRewind2026Notification({
     bool? enabledOverride,
     DateTime? nowOverride,
+    List<Watches>? watchesOverride,
   }) async {
     await refreshWristRewind2026Notification(enabledOverride: enabledOverride);
 
     if (!showWristRewind2026Notification.value) {
+      return false;
+    }
+
+    if (!hasEnoughDataForWristRewind2026Notification(
+      watchesOverride: watchesOverride,
+    )) {
       return false;
     }
 
@@ -532,9 +569,16 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
 
   WristRewind2026CountdownStatus getWristRewind2026CountdownStatus({
     DateTime? nowOverride,
+    List<Watches>? watchesOverride,
   }) {
     final DateTime now = nowOverride ?? DateTime.now();
     final bool enabled = showWristRewind2026Notification.value;
+    final int trackedWears2026 = getTrackedWears2026Count(
+      watchesOverride: watchesOverride,
+    );
+    final bool hasEnoughData = AnimatedRecapPreviewPage.hasEnoughDataForRewind(
+      trackedWears2026,
+    );
     final bool dismissed = WristCheckPreferences.getWristRewind2026Dismissed();
     final DateTime? firstShown = WristCheckPreferences.getWristRewind2026FirstShown();
     final DateTime? expiresAt = firstShown?.add(wristRewind2026ActiveDuration);
@@ -546,23 +590,27 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
 
     return WristRewind2026CountdownStatus(
       remoteConfigEnabled: enabled,
+      trackedWears2026: trackedWears2026,
+      hasEnoughData: hasEnoughData,
       firstShown: firstShown,
       expiresAt: expiresAt,
       isDismissed: dismissed,
       remaining: remaining,
       isExpired: expired,
-      isActive: enabled && !dismissed && firstShown != null && !expired,
+      isActive: enabled && hasEnoughData && !dismissed && firstShown != null && !expired,
     );
   }
 
   Future<void> resetWristRewind2026Notification({
     bool? enabledOverride,
     DateTime? nowOverride,
+    List<Watches>? watchesOverride,
   }) async {
     await WristCheckPreferences.clearWristRewind2026State();
     await checkForNotifications(
       nowOverride: nowOverride,
       wristRewindNotificationEnabledOverride: enabledOverride,
+      watchesOverride: watchesOverride,
     );
   }
 
@@ -637,6 +685,8 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
 class WristRewind2026CountdownStatus {
   const WristRewind2026CountdownStatus({
     required this.remoteConfigEnabled,
+    required this.trackedWears2026,
+    required this.hasEnoughData,
     required this.firstShown,
     required this.expiresAt,
     required this.isDismissed,
@@ -646,6 +696,8 @@ class WristRewind2026CountdownStatus {
   });
 
   final bool remoteConfigEnabled;
+  final int trackedWears2026;
+  final bool hasEnoughData;
   final DateTime? firstShown;
   final DateTime? expiresAt;
   final bool isDismissed;

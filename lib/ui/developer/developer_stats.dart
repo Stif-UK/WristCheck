@@ -15,6 +15,7 @@ import 'package:wristcheck/ui/developer/developer_rewind_config_page.dart';
 import 'package:wristcheck/ui/developer/raw_data_view.dart';
 import 'package:wristcheck/ui/onboarding.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wristtrack_global_banner.dart';
+import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
 import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/util/wristcheck_formatter.dart';
 
@@ -509,16 +510,19 @@ class _DeveloperStatsState extends State<DeveloperStats> {
           final String statusText;
           if (status.isDismissed) {
             statusText = 'Dismissed / Followed';
+          } else if (!status.remoteConfigEnabled) {
+            statusText = status.firstShown == null
+                ? 'Inactive (Remote Config false)'
+                : 'Paused (Remote Config false)';
+          } else if (!status.hasEnoughData) {
+            statusText =
+                'Inactive (< ${AnimatedRecapPreviewPage.minWearsForRewind} wears in 2026: ${status.trackedWears2026}/${AnimatedRecapPreviewPage.minWearsForRewind})';
           } else if (status.firstShown == null) {
-            statusText = status.remoteConfigEnabled
-                ? 'Pending first display'
-                : 'Inactive (Remote Config false)';
+            statusText = 'Pending first display';
           } else if (status.isExpired) {
             statusText = 'Expired';
-          } else if (status.remoteConfigEnabled) {
-            statusText = 'Active';
           } else {
-            statusText = 'Paused (Remote Config false)';
+            statusText = 'Active';
           }
 
           final String firstShownText = status.firstShown != null
@@ -546,6 +550,7 @@ class _DeveloperStatsState extends State<DeveloperStats> {
               'Status: $statusText\n'
               'Banner Config (wrist_rewind_2026_notification): ${status.remoteConfigEnabled}\n'
               'More Menu Config (wrist_rewind_2026): ${wristCheckController.showWristRewind2026.value}\n'
+              '2026 Tracked Wears: ${status.trackedWears2026} / ${AnimatedRecapPreviewPage.minWearsForRewind} (Eligible: ${status.hasEnoughData})\n'
               'First Shown: $firstShownText\n'
               'Countdown: $countdownText\n'
               'Dismissed: ${status.isDismissed}\n'

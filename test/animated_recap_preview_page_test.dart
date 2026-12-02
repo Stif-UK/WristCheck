@@ -78,6 +78,38 @@ void main() {
       expect(AnimatedRecapPreviewPage.hasEnoughDataForRewind(31), isTrue);
       expect(AnimatedRecapPreviewPage.hasEnoughDataForRewind(365), isTrue);
     });
+
+    test('countTrackedWearsForYear and hasEnoughDataForRewindFromWatches count only non-deleted 2026 wears', () {
+      final watch1 = _makeWatch('Submariner', 'Diver')
+        ..wearList = [
+          ...List.generate(20, (i) => DateTime(2026, 1, (i % 28) + 1)),
+          ...List.generate(15, (i) => DateTime(2025, 6, (i % 28) + 1)),
+        ];
+      final watch2 = _makeWatch('Speedmaster', 'Chronograph')
+        ..wearList = List.generate(9, (i) => DateTime(2026, 2, i + 1));
+      final deletedWatch = _makeWatch('DeletedWatch', 'Dress')
+        ..isDeleted = true
+        ..wearList = List.generate(20, (i) => DateTime(2026, 3, (i % 28) + 1));
+
+      expect(
+        AnimatedRecapPreviewPage.countTrackedWearsForYear([watch1, watch2, deletedWatch]),
+        29,
+      );
+      expect(
+        AnimatedRecapPreviewPage.hasEnoughDataForRewindFromWatches([watch1, watch2, deletedWatch]),
+        isFalse,
+      );
+
+      watch2.wearList.add(DateTime(2026, 2, 15));
+      expect(
+        AnimatedRecapPreviewPage.countTrackedWearsForYear([watch1, watch2, deletedWatch]),
+        30,
+      );
+      expect(
+        AnimatedRecapPreviewPage.hasEnoughDataForRewindFromWatches([watch1, watch2, deletedWatch]),
+        isTrue,
+      );
+    });
   });
 
   group('AnimatedRecapPreviewPage.computeBoughtAndSoldForYear', () {
