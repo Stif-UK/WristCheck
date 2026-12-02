@@ -213,7 +213,7 @@ class WTAnnualRecapAnimationController {
 
 class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
   late final _fileLoader = FileLoader.fromAsset(
-    'assets/animation/wristtrack_rewind 01_12.riv',
+    'assets/animation/wristtrack_rewind 02_12.riv',
     riveFactory: Factory.flutter,
   );
   WTAnnualRecapAnimationController? _animController;

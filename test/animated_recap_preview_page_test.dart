@@ -154,9 +154,9 @@ void main() {
   });
 
   group('WTAnnualRecapAnimation Rive asset integration', () {
-    test('loads assets/animation/wristtrack_rewind 01_12.riv from Flutter asset bundle', () async {
+    test('loads assets/animation/wristtrack_rewind 02_12.riv from Flutter asset bundle', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final data = await rootBundle.load('assets/animation/wristtrack_rewind 01_12.riv');
+      final data = await rootBundle.load('assets/animation/wristtrack_rewind 02_12.riv');
       final bytes = data.buffer.asUint8List();
 
       expect(bytes.length, greaterThan(4));
