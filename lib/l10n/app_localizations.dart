@@ -5338,6 +5338,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No watches were found in the local database. Restore your database first so images can be matched to your watches.'**
   String get restoreImagesNoWatchesWarning;
+
+  /// No description provided for @addWatchMethodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Watch'**
+  String get addWatchMethodTitle;
+
+  /// No description provided for @addWatchManuallyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Manually'**
+  String get addWatchManuallyTitle;
+
+  /// No description provided for @addWatchManuallySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in watch details yourself'**
+  String get addWatchManuallySubtitle;
+
+  /// No description provided for @searchWithAiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search with AI'**
+  String get searchWithAiTitle;
+
+  /// No description provided for @searchWithAiSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Identify a watch by photo or model and pre-fill specs'**
+  String get searchWithAiSubtitle;
+
+  /// No description provided for @searchByPhotoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by Photo'**
+  String get searchByPhotoTitle;
+
+  /// No description provided for @searchByPhotoSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take or choose a photo to identify the watch'**
+  String get searchByPhotoSubtitle;
+
+  /// No description provided for @searchByMakeModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by Make & Model'**
+  String get searchByMakeModelTitle;
+
+  /// No description provided for @searchByMakeModelSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up specs using brand, model, or reference'**
+  String get searchByMakeModelSubtitle;
+
+  /// No description provided for @aiWatchSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Watch Search'**
+  String get aiWatchSearchTitle;
+
+  /// No description provided for @aiProUnlimitedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Unlimited'**
+  String get aiProUnlimitedLabel;
+
+  /// No description provided for @aiCreditBalanceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} / {max} Credits'**
+  String aiCreditBalanceLabel(int balance, int max);
+
+  /// No description provided for @aiWatchAdButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Ad (+{credits})'**
+  String aiWatchAdButton(int credits);
+
+  /// No description provided for @aiBankFullLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank Full'**
+  String get aiBankFullLabel;
+
+  /// No description provided for @aiVerifyingRewardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying reward...'**
+  String get aiVerifyingRewardLabel;
+
+  /// No description provided for @aiLoadingAdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading ad...'**
+  String get aiLoadingAdLabel;
+
+  /// No description provided for @aiPhotoOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Photo (Optional)'**
+  String get aiPhotoOptionalLabel;
+
+  /// No description provided for @aiAttachPhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach Photo'**
+  String get aiAttachPhotoLabel;
+
+  /// No description provided for @aiChangePhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Photo'**
+  String get aiChangePhotoLabel;
+
+  /// No description provided for @aiRemovePhotoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get aiRemovePhotoLabel;
+
+  /// No description provided for @aiAdditionalDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional Details (Optional)'**
+  String get aiAdditionalDetailsLabel;
+
+  /// No description provided for @aiAdditionalDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Blue dial, 39mm, 2023'**
+  String get aiAdditionalDetailsHint;
+
+  /// No description provided for @aiSearchCostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cost: {cost} {cost, plural, =1{credit} other{credits}}'**
+  String aiSearchCostLabel(int cost);
+
+  /// No description provided for @aiSearchCostFreePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Included with WristTrack Pro'**
+  String get aiSearchCostFreePro;
+
+  /// No description provided for @aiSearchButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Find Watch Matches'**
+  String get aiSearchButton;
+
+  /// No description provided for @aiSearchingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching watch database...'**
+  String get aiSearchingLabel;
+
+  /// No description provided for @aiNeedPhotoOrMakeModelError.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach a photo or enter both manufacturer and model.'**
+  String get aiNeedPhotoOrMakeModelError;
+
+  /// No description provided for @aiInsufficientCreditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More Credits Needed'**
+  String get aiInsufficientCreditsTitle;
+
+  /// No description provided for @aiInsufficientCreditsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This search requires {required} {required, plural, =1{credit} other{credits}}, and you have {balance}. Watch a short rewarded ad to earn credits, or upgrade to Pro for unlimited searches.'**
+  String aiInsufficientCreditsBody(int required, int balance);
+
+  /// No description provided for @aiUpgradeToProButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Pro'**
+  String get aiUpgradeToProButton;
+
+  /// No description provided for @aiResultsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a Match'**
+  String get aiResultsTitle;
+
+  /// No description provided for @aiResultsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the top matches below to pre-fill your new watch.'**
+  String get aiResultsSubtitle;
+
+  /// No description provided for @aiConfidenceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High match'**
+  String get aiConfidenceHigh;
+
+  /// No description provided for @aiConfidenceMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium match'**
+  String get aiConfidenceMedium;
+
+  /// No description provided for @aiConfidenceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible match'**
+  String get aiConfidenceLow;
+
+  /// No description provided for @aiUsePhotoAsFrontImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Use attached photo as watch image'**
+  String get aiUsePhotoAsFrontImage;
+
+  /// No description provided for @aiSelectMatchButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use This Match'**
+  String get aiSelectMatchButton;
+
+  /// No description provided for @aiSearchAgainButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refine Search'**
+  String get aiSearchAgainButton;
+
+  /// No description provided for @aiNoMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Match Found'**
+  String get aiNoMatchTitle;
+
+  /// No description provided for @aiNoMatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t confidently match that watch. Try adding the manufacturer, model, or reference number, or enter it manually.'**
+  String get aiNoMatchBody;
+
+  /// No description provided for @aiRewardGrantedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits added! Ready to search.'**
+  String get aiRewardGrantedMessage;
+
+  /// No description provided for @aiRewardPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward is still confirming. Tap refresh in a moment.'**
+  String get aiRewardPendingMessage;
+
+  /// No description provided for @aiPrefilledBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-filled with AI'**
+  String get aiPrefilledBannerTitle;
+
+  /// No description provided for @aiPrefilledBannerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please review all specs before saving.'**
+  String get aiPrefilledBannerSubtitle;
 }
 
 class _AppLocalizationsDelegate

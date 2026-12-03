@@ -34,7 +34,8 @@ class _AuthGateState extends State<AuthGate> {
     
     // Check initial state
     final session = Supabase.instance.client.auth.currentSession;
-    if (session != null) {
+    final hasFullSession = session != null && !session.user.isAnonymous;
+    if (hasFullSession) {
       _wasLoggedIn = true;
       _currentScreen = AuthScreenState.profile;
     } else if (WristCheckPreferences.getPendingOtpEmail() != null) {
@@ -44,7 +45,8 @@ class _AuthGateState extends State<AuthGate> {
 
     _authStateSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       final session = data.session;
-      if (session != null) {
+      final isFullUser = session != null && !session.user.isAnonymous;
+      if (isFullUser) {
         _wasLoggedIn = true;
         // Clear pending OTP on successful login
         WristCheckPreferences.setPendingOtpEmail(null);
@@ -74,12 +76,14 @@ class _AuthGateState extends State<AuthGate> {
 
   void _onPendingEmailChanged() {
     WristCheckPreferences.setPendingOtpEmail(AuthGate.pendingOtpEmail.value);
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    final hasFullSession = currentUser != null && !currentUser.isAnonymous;
     
-    if (AuthGate.pendingOtpEmail.value != null && Supabase.instance.client.auth.currentSession == null) {
+    if (AuthGate.pendingOtpEmail.value != null && !hasFullSession) {
       setState(() {
         _currentScreen = AuthScreenState.otp;
       });
-    } else if (AuthGate.pendingOtpEmail.value == null && Supabase.instance.client.auth.currentSession == null) {
+    } else if (AuthGate.pendingOtpEmail.value == null && !hasFullSession) {
       setState(() {
         _currentScreen = AuthScreenState.login;
       });

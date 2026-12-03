@@ -132,6 +132,12 @@ Future main() async{
       'global_banner_notice': '{}',
       'wrist_rewind_2026': false,
       'wrist_rewind_2026_notification': false,
+      'enable_ai_watch_search': false,
+      'ai_reward_tier': 'standard',
+      'ai_credits_per_ad': 1,
+      'ai_max_credit_bank': 10,
+      'ai_text_search_cost': 1,
+      'ai_image_search_cost': 1,
     });
     
     await remoteConfig.fetchAndActivate().timeout(const Duration(seconds: 5));
@@ -148,6 +154,10 @@ Future main() async{
         }
         if (event.updatedKeys.contains('global_banner_notice')) {
           await controller.checkForGlobalBannerNotification();
+        }
+        if (event.updatedKeys.any((k) =>
+            k == 'enable_ai_watch_search' || k.startsWith('ai_'))) {
+          await controller.refreshAiSearchConfig();
         }
       }
     });
@@ -223,6 +233,7 @@ Future main() async{
 
   //Get Controllers
   final wristCheckController = Get.put(WristCheckController());
+  await wristCheckController.refreshAiSearchConfig();
   final langController = Get.put(LanguageController());
   final filterController = Get.put(FilterController());
 

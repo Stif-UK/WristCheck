@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:wristcheck/sync/sync_service.dart';
@@ -14,11 +15,13 @@ import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/copy/dialogs.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/model/adunits.dart';
+import 'package:wristcheck/model/ai_watch_candidate.dart';
 import 'package:wristcheck/model/enums/category.dart';
 import 'package:wristcheck/model/enums/complication_enums/date_complication_enum.dart';
 import 'package:wristcheck/model/enums/movement_enum.dart';
 import 'package:wristcheck/model/enums/stats_enums/case_material_enum.dart';
 import 'package:wristcheck/model/enums/stats_enums/winder_direction_enum.dart';
+import 'package:wristcheck/model/enums/stats_enums/wr_units_enum.dart';
 import 'package:wristcheck/model/enums/watch_status_enum.dart';
 import 'package:wristcheck/model/enums/watchviewEnum.dart';
 import 'package:wristcheck/model/watch_methods.dart';
@@ -43,12 +46,116 @@ import 'package:wristcheck/util/wristcheck_formatter.dart';
 class WatchView extends StatefulWidget {
   WatchView({
     Key? key,
-  this.currentWatch
+    this.currentWatch,
+    this.prefillCandidate,
+    this.prefillFrontImage,
   }) : super(key: key);
 
   final wristCheckController = Get.put(WristCheckController());
   final watchViewController = Get.put(WatchViewController());
   final Watches? currentWatch;
+  final AiWatchCandidate? prefillCandidate;
+  final File? prefillFrontImage;
+
+  static ({
+    int? weight,
+    String? crystal,
+    String? crown,
+    int? winderTPDmax,
+  }) applyPrefillFields({
+    required AiWatchCandidate? candidate,
+    required File? frontImage,
+    required WatchViewController watchViewController,
+    required WRUnitsEnum waterResistanceUnit,
+    required TextEditingController manufacturerFieldController,
+    required TextEditingController modelFieldController,
+    required TextEditingController referenceNumberFieldController,
+    required TextEditingController modelYearFieldController,
+    required TextEditingController movementFieldController,
+    required TextEditingController categoryFieldController,
+    required TextEditingController caseMaterialFieldController,
+    required TextEditingController winderDirectionFieldController,
+    required TextEditingController dateComplicationFieldController,
+    required TextEditingController primaryColourFieldController,
+    required TextEditingController secondaryColourFieldController,
+    required TextEditingController caseDiameterFieldController,
+    required TextEditingController caseThicknessFieldController,
+    required TextEditingController lug2lugFieldController,
+    required TextEditingController lugWidthFieldController,
+    required TextEditingController waterResistanceFieldController,
+    required TextEditingController powerReserveFieldController,
+    required TextEditingController winderTPDFieldController,
+  }) {
+    watchViewController.updateTabIndex(0);
+
+    int? weight;
+    String? crystal;
+    String? crown;
+    int? winderTPDmax;
+
+    if (candidate != null) {
+      manufacturerFieldController.text = candidate.manufacturer;
+      modelFieldController.text = candidate.model;
+      referenceNumberFieldController.text = candidate.referenceNumber ?? "";
+      modelYearFieldController.text =
+          candidate.year != null ? "${candidate.year}" : "";
+
+      watchViewController.updateMovement(candidate.movement);
+      movementFieldController.text = candidate.movement;
+
+      watchViewController.updateCategory(candidate.category);
+      categoryFieldController.text = candidate.category;
+
+      watchViewController.updateCaseMaterial(candidate.caseMaterial);
+      caseMaterialFieldController.text = candidate.caseMaterial;
+
+      watchViewController.updateWinderDirection(candidate.winderDirection);
+      winderDirectionFieldController.text = candidate.winderDirection;
+
+      watchViewController.updateDateComplication(candidate.dateComplication);
+      dateComplicationFieldController.text = candidate.dateComplication;
+
+      primaryColourFieldController.text = candidate.primaryColour ?? "";
+      secondaryColourFieldController.text = candidate.secondaryColour ?? "";
+
+      caseDiameterFieldController.text =
+          WristCheckFormatter.getLocalizedDecimal(candidate.caseDiameter);
+      caseThicknessFieldController.text =
+          WristCheckFormatter.getLocalizedDecimal(candidate.caseThickness);
+      lug2lugFieldController.text =
+          WristCheckFormatter.getLocalizedDecimal(candidate.lug2lug);
+      lugWidthFieldController.text =
+          candidate.lugWidth != null ? "${candidate.lugWidth}" : "";
+
+      if (candidate.waterResistance != null) {
+        final wrValue = waterResistanceUnit == WRUnitsEnum.feet
+            ? (candidate.waterResistance! * 3.28084).round()
+            : candidate.waterResistance!;
+        waterResistanceFieldController.text = "$wrValue";
+      }
+
+      powerReserveFieldController.text =
+          candidate.powerReserve != null ? "${candidate.powerReserve}" : "";
+      winderTPDFieldController.text =
+          candidate.winderTPD != null ? "${candidate.winderTPD}" : "";
+
+      weight = candidate.weight;
+      crystal = candidate.crystal;
+      crown = candidate.crown;
+      winderTPDmax = candidate.winderTPDmax;
+    }
+
+    if (frontImage != null) {
+      watchViewController.updateFrontImage(frontImage);
+    }
+
+    return (
+      weight: weight,
+      crystal: crystal,
+      crown: crown,
+      winderTPDmax: winderTPDmax,
+    );
+  }
 
   @override
   State<WatchView> createState() => _WatchViewState();
@@ -238,7 +345,45 @@ class _WatchViewState extends State<WatchView> {
 
     _captureInitialSnapshot();
     _isWatchFieldsInitialized = true;
-    widget.watchViewController.updateIsDirty(false);
+
+    if (widget.currentWatch == null &&
+        (widget.prefillCandidate != null || widget.prefillFrontImage != null)) {
+      _applyAiPrefill();
+      _updateDirtyState();
+    } else {
+      widget.watchViewController.updateIsDirty(false);
+    }
+  }
+
+  void _applyAiPrefill() {
+    final extra = WatchView.applyPrefillFields(
+      candidate: widget.prefillCandidate,
+      frontImage: widget.prefillFrontImage,
+      watchViewController: widget.watchViewController,
+      waterResistanceUnit: widget.wristCheckController.waterResistanceUnit.value,
+      manufacturerFieldController: manufacturerFieldController,
+      modelFieldController: modelFieldController,
+      referenceNumberFieldController: referenceNumberFieldController,
+      modelYearFieldController: modelYearFieldController,
+      movementFieldController: movementFieldController,
+      categoryFieldController: categoryFieldController,
+      caseMaterialFieldController: caseMaterialFieldController,
+      winderDirectionFieldController: winderDirectionFieldController,
+      dateComplicationFieldController: dateComplicationFieldController,
+      primaryColourFieldController: primaryColourFieldController,
+      secondaryColourFieldController: secondaryColourFieldController,
+      caseDiameterFieldController: caseDiameterFieldController,
+      caseThicknessFieldController: caseThicknessFieldController,
+      lug2lugFieldController: lug2lugFieldController,
+      lugWidthFieldController: lugWidthFieldController,
+      waterResistanceFieldController: waterResistanceFieldController,
+      powerReserveFieldController: powerReserveFieldController,
+      winderTPDFieldController: winderTPDFieldController,
+    );
+    _prefillWeight = extra.weight;
+    _prefillCrystal = extra.crystal;
+    _prefillCrown = extra.crown;
+    _prefillWinderTPDmax = extra.winderTPDmax;
   }
 
   @override
@@ -310,6 +455,10 @@ class _WatchViewState extends State<WatchView> {
   int? _waterResistance;
   int? _winderTPD;
   int? _powerReserve;
+  int? _prefillWeight;
+  String? _prefillCrystal;
+  String? _prefillCrown;
+  int? _prefillWinderTPDmax;
   String? _dateComplication;
   String? _primaryColour = "";
   String? _secondaryColour = "";
@@ -715,7 +864,8 @@ class _WatchViewState extends State<WatchView> {
                           widget.watchViewController.watchViewState.value != WatchViewEnum.view?
                           const SizedBox.shrink() :
                           Obx(() {
-                            final isLoggedIn = Supabase.instance.client.auth.currentUser != null;
+                            final currentUser = Supabase.instance.client.auth.currentUser;
+                            final isLoggedIn = currentUser != null && !currentUser.isAnonymous;
                             final isSyncing = SyncController.to.status.value == SyncStatusState.inProgress;
                             final isFailure = SyncController.to.status.value == SyncStatusState.syncFailure;
                             final isDirty = widget.currentWatch?.isDirty == true;
@@ -862,6 +1012,24 @@ class _WatchViewState extends State<WatchView> {
 
       return Column(
         children: [
+          if (widget.prefillCandidate != null &&
+              widget.watchViewController.watchViewState.value == WatchViewEnum.add)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              child: Card(
+                elevation: 1,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: ListTile(
+                  leading: const Icon(Icons.auto_awesome),
+                  title: Text(AppLocalizations.of(context)!.aiPrefilledBannerTitle),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.aiPrefilledBannerSubtitle,
+                  ),
+                ),
+              ),
+            ),
           if (_visitedTabs.contains(0))
             Offstage(
               offstage: index != 0,
@@ -1058,11 +1226,26 @@ class _WatchViewState extends State<WatchView> {
         primaryColour: primaryColourFieldController.value.text,
         secondaryColour: secondaryColourFieldController.value.text,
         powerReserve: _powerReserve,
+        weight: _prefillWeight,
+        crystal: _prefillCrystal,
+        crown: _prefillCrown,
+        winderTPDmax: _prefillWinderTPDmax,
         year: modelYearFieldController.value.text.isEmpty
             ? null
             : int.tryParse(modelYearFieldController.value.text),
         triggerSync: !hasPendingImages,
       );
+
+      if (widget.prefillCandidate != null) {
+        unawaited(
+          analytics.logEvent(
+            name: 'ai_search_saved',
+            parameters: {
+              'manufacturer': manufacturerFieldController.value.text.trim(),
+            },
+          ),
+        );
+      }
 
       // Save all selected images to disk before triggering sync so none are skipped
       if (widget.watchViewController.frontImage.value != null) {

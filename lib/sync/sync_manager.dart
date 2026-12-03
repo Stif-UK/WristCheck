@@ -16,7 +16,8 @@ class SyncManager {
     // so we handle both startup session and subsequent sign-in/sign-out events here.
     _authSubscription = _supabase.auth.onAuthStateChange.listen((data) {
       final session = data.session;
-      final userId = session?.user.id;
+      final isFullUser = session != null && !session.user.isAnonymous;
+      final userId = isFullUser ? session.user.id : null;
 
       if (userId != null) {
         if (_currentSyncedUserId != userId) {
@@ -29,7 +30,7 @@ class SyncManager {
       } else {
         if (_currentSyncedUserId != null) {
           _currentSyncedUserId = null;
-          debugPrint('SyncManager: User logged out. Stopping sync & realtime.');
+          debugPrint('SyncManager: User logged out or anonymous. Stopping sync & realtime.');
           _stopSyncAndRealtime();
         }
       }

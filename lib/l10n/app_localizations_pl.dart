@@ -2985,4 +2985,164 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get restoreImagesNoWatchesWarning =>
       'Nie znaleziono żadnych zegarków w lokalnej bazie danych. Najpierw przywróć bazę danych, aby można było dopasować zdjęcia do zegarków.';
+
+  @override
+  String get addWatchMethodTitle => 'Add Watch';
+
+  @override
+  String get addWatchManuallyTitle => 'Enter Manually';
+
+  @override
+  String get addWatchManuallySubtitle => 'Fill in watch details yourself';
+
+  @override
+  String get searchWithAiTitle => 'Search with AI';
+
+  @override
+  String get searchWithAiSubtitle =>
+      'Identify a watch by photo or model and pre-fill specs';
+
+  @override
+  String get searchByPhotoTitle => 'Search by Photo';
+
+  @override
+  String get searchByPhotoSubtitle =>
+      'Take or choose a photo to identify the watch';
+
+  @override
+  String get searchByMakeModelTitle => 'Search by Make & Model';
+
+  @override
+  String get searchByMakeModelSubtitle =>
+      'Look up specs using brand, model, or reference';
+
+  @override
+  String get aiWatchSearchTitle => 'AI Watch Search';
+
+  @override
+  String get aiProUnlimitedLabel => 'Pro Unlimited';
+
+  @override
+  String aiCreditBalanceLabel(int balance, int max) {
+    return '$balance / $max Credits';
+  }
+
+  @override
+  String aiWatchAdButton(int credits) {
+    return 'Watch Ad (+$credits)';
+  }
+
+  @override
+  String get aiBankFullLabel => 'Bank Full';
+
+  @override
+  String get aiVerifyingRewardLabel => 'Verifying reward...';
+
+  @override
+  String get aiLoadingAdLabel => 'Loading ad...';
+
+  @override
+  String get aiPhotoOptionalLabel => 'Watch Photo (Optional)';
+
+  @override
+  String get aiAttachPhotoLabel => 'Attach Photo';
+
+  @override
+  String get aiChangePhotoLabel => 'Change Photo';
+
+  @override
+  String get aiRemovePhotoLabel => 'Remove';
+
+  @override
+  String get aiAdditionalDetailsLabel => 'Additional Details (Optional)';
+
+  @override
+  String get aiAdditionalDetailsHint => 'e.g. Blue dial, 39mm, 2023';
+
+  @override
+  String aiSearchCostLabel(int cost) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cost,
+      locale: localeName,
+      other: 'credits',
+      one: 'credit',
+    );
+    return 'Search cost: $cost $_temp0';
+  }
+
+  @override
+  String get aiSearchCostFreePro => 'Included with WristTrack Pro';
+
+  @override
+  String get aiSearchButton => 'Find Watch Matches';
+
+  @override
+  String get aiSearchingLabel => 'Searching watch database...';
+
+  @override
+  String get aiNeedPhotoOrMakeModelError =>
+      'Attach a photo or enter both manufacturer and model.';
+
+  @override
+  String get aiInsufficientCreditsTitle => 'More Credits Needed';
+
+  @override
+  String aiInsufficientCreditsBody(int required, int balance) {
+    String _temp0 = intl.Intl.pluralLogic(
+      required,
+      locale: localeName,
+      other: 'credits',
+      one: 'credit',
+    );
+    return 'This search requires $required $_temp0, and you have $balance. Watch a short rewarded ad to earn credits, or upgrade to Pro for unlimited searches.';
+  }
+
+  @override
+  String get aiUpgradeToProButton => 'Upgrade to Pro';
+
+  @override
+  String get aiResultsTitle => 'Select a Match';
+
+  @override
+  String get aiResultsSubtitle =>
+      'Review the top matches below to pre-fill your new watch.';
+
+  @override
+  String get aiConfidenceHigh => 'High match';
+
+  @override
+  String get aiConfidenceMedium => 'Medium match';
+
+  @override
+  String get aiConfidenceLow => 'Possible match';
+
+  @override
+  String get aiUsePhotoAsFrontImage => 'Use attached photo as watch image';
+
+  @override
+  String get aiSelectMatchButton => 'Use This Match';
+
+  @override
+  String get aiSearchAgainButton => 'Refine Search';
+
+  @override
+  String get aiNoMatchTitle => 'No Match Found';
+
+  @override
+  String get aiNoMatchBody =>
+      'We couldn\'t confidently match that watch. Try adding the manufacturer, model, or reference number, or enter it manually.';
+
+  @override
+  String get aiRewardGrantedMessage => 'Credits added! Ready to search.';
+
+  @override
+  String get aiRewardPendingMessage =>
+      'Reward is still confirming. Tap refresh in a moment.';
+
+  @override
+  String get aiPrefilledBannerTitle => 'Pre-filled with AI';
+
+  @override
+  String get aiPrefilledBannerSubtitle =>
+      'Please review all specs before saving.';
 }

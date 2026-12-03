@@ -12,6 +12,8 @@ import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/more_menu/more_menu.dart';
 import 'package:wristcheck/ui/settings/SettingsPage.dart';
 import 'package:wristcheck/ui/calendar/calendarhome.dart';
+import 'package:wristcheck/ui/search/add_watch_option_sheet.dart';
+import 'package:wristcheck/ui/search/ai_watch_search_sheet.dart';
 import 'package:wristcheck/ui/user/auth_gate.dart';
 import 'package:wristcheck/ui/watch/watchview.dart';
 import 'package:wristcheck/ui/watchbox.dart';
@@ -120,14 +122,59 @@ class _WristCheckHomeState extends State<WristCheckHome> {
       ),
     ];
 
+    Future<void> onAddWatchFabPressed() async {
+      await analytics.logEvent(name: "add_watch_fab_pressed");
+      if (!widget.wristCheckController.isAiWatchSearchAvailable) {
+        Get.to(() => WatchView());
+        return;
+      }
+
+      if (!mounted) return;
+      final method = await showModalBottomSheet<AddWatchMethod>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => const AddWatchOptionSheet(),
+      );
+      if (!mounted || method == null) return;
+
+      switch (method) {
+        case AddWatchMethod.manual:
+          Get.to(() => WatchView());
+          break;
+        case AddWatchMethod.aiPhoto:
+          final source = await ImagesUtil.imageSourcePopUp(context);
+          if (source == null || !mounted) return;
+          final pickedImage = await ImagesUtil.pickImage(source: source);
+          if (pickedImage == null || !mounted) return;
+          await showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => AiWatchSearchSheet(
+              initialImage: pickedImage,
+              initialEntry: 'photo',
+            ),
+          );
+          break;
+        case AddWatchMethod.aiText:
+          await showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => const AiWatchSearchSheet(
+              initialEntry: 'make_model',
+              focusMakeField: true,
+            ),
+          );
+          break;
+      }
+    }
+
     Widget buildAddWatchFab() {
       return FloatingActionButton(
         child: const Icon(Icons.add_rounded),
         backgroundColor: Colors.red,
-        onPressed: () async {
-          await analytics.logEvent(name: "add_watch_fab_pressed");
-          Get.to(() => WatchView());
-        },
+        onPressed: onAddWatchFabPressed,
       );
     }
 
@@ -149,7 +196,8 @@ class _WristCheckHomeState extends State<WristCheckHome> {
         actions: [
           // Global Sync Indicator
           Obx(() {
-            final isLoggedIn = Supabase.instance.client.auth.currentUser != null;
+            final currentUser = Supabase.instance.client.auth.currentUser;
+            final isLoggedIn = currentUser != null && !currentUser.isAnonymous;
             final isSyncing = SyncController.to.status.value == SyncStatusState.inProgress;
             final isFailure = SyncController.to.status.value == SyncStatusState.syncFailure;
             final anyDirty = Boxes.getWatches().values.any((w) => w.isDirty == true);

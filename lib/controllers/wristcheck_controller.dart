@@ -86,6 +86,17 @@ class WristCheckController extends GetxController {
   //Track the currently active notification to display in the header
   final activeNBA = Rxn<Widget>();
 
+  // AI Watch Search Remote Config state
+  final enableAiWatchSearch = false.obs;
+  final aiRewardTier = 'standard'.obs;
+  final aiCreditsPerAd = 1.obs;
+  final aiMaxCreditBank = 10.obs;
+  final aiTextSearchCost = 1.obs;
+  final aiImageSearchCost = 1.obs;
+
+  bool get isAiWatchSearchAvailable =>
+      WristCheckConfig.enableAiWatchSearch && enableAiWatchSearch.value;
+
   updateHomePageIndex(int index){
     homePageIndex(index);
   }
@@ -502,6 +513,45 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
     } catch (e) {
       debugPrint('Failed to refresh wrist_rewind_2026_notification config: $e');
       showWristRewind2026Notification(false);
+    }
+  }
+
+  Future<void> refreshAiSearchConfig({
+    bool? enabledOverride,
+    String? rewardTierOverride,
+    int? creditsPerAdOverride,
+    int? maxCreditBankOverride,
+    int? textSearchCostOverride,
+    int? imageSearchCostOverride,
+  }) async {
+    try {
+      final bool enabled =
+          enabledOverride ?? remoteConfig.getBool('enable_ai_watch_search');
+      final String tierRaw =
+          rewardTierOverride ?? remoteConfig.getString('ai_reward_tier');
+      final int creditsPerAdVal =
+          creditsPerAdOverride ?? remoteConfig.getInt('ai_credits_per_ad');
+      final int maxBankVal =
+          maxCreditBankOverride ?? remoteConfig.getInt('ai_max_credit_bank');
+      final int textCostVal =
+          textSearchCostOverride ?? remoteConfig.getInt('ai_text_search_cost');
+      final int imageCostVal =
+          imageSearchCostOverride ?? remoteConfig.getInt('ai_image_search_cost');
+
+      enableAiWatchSearch(enabled);
+      aiRewardTier(tierRaw == 'tier1' ? 'tier1' : 'standard');
+      aiCreditsPerAd(creditsPerAdVal > 0 ? creditsPerAdVal : 1);
+      aiMaxCreditBank(maxBankVal > 0 ? maxBankVal : 10);
+      aiTextSearchCost(textCostVal > 0 ? textCostVal : 1);
+      aiImageSearchCost(imageCostVal > 0 ? imageCostVal : 1);
+    } catch (e) {
+      debugPrint('Failed to refresh AI search Remote Config: $e');
+      enableAiWatchSearch(enabledOverride ?? false);
+      aiRewardTier(rewardTierOverride == 'tier1' ? 'tier1' : 'standard');
+      aiCreditsPerAd(creditsPerAdOverride != null && creditsPerAdOverride > 0 ? creditsPerAdOverride : 1);
+      aiMaxCreditBank(maxCreditBankOverride != null && maxCreditBankOverride > 0 ? maxCreditBankOverride : 10);
+      aiTextSearchCost(textSearchCostOverride != null && textSearchCostOverride > 0 ? textSearchCostOverride : 1);
+      aiImageSearchCost(imageSearchCostOverride != null && imageSearchCostOverride > 0 ? imageSearchCostOverride : 1);
     }
   }
 

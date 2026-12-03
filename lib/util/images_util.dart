@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui' as ui;
@@ -1177,4 +1178,46 @@ class ImagesUtil {
     );
   }
 
+  /// Downscales and JPEG-compresses [sourceFile] in a background isolate
+  /// without mutating the original file on disk, returning base64 + mimeType
+  /// suitable for the `watch-ai-lookup` Edge Function.
+  static Future<AiEncodedImage?> encodeImageForAiLookup(
+    File sourceFile, {
+    int maxDimension = 1024,
+    int maxBytes = 800 * 1024,
+  }) async {
+    try {
+      if (!await sourceFile.exists()) return null;
+      final inputBytes = await sourceFile.readAsBytes();
+      if (inputBytes.isEmpty) return null;
+
+      final Uint8List? compressed = await Isolate.run(
+        () => _compressImageBytesToFit(
+          inputBytes,
+          maxBytes: maxBytes,
+          maxDimension: maxDimension,
+        ),
+      );
+      if (compressed == null || compressed.isEmpty) return null;
+
+      return AiEncodedImage(
+        base64: base64Encode(compressed),
+        mimeType: 'image/jpeg',
+      );
+    } catch (e) {
+      debugPrint('ImagesUtil.encodeImageForAiLookup failed: $e');
+      return null;
+    }
+  }
+
+}
+
+class AiEncodedImage {
+  const AiEncodedImage({
+    required this.base64,
+    required this.mimeType,
+  });
+
+  final String base64;
+  final String mimeType;
 }

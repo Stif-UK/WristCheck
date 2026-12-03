@@ -30,7 +30,8 @@ class SyncStatusItem {
   });
 
   static SyncStatusItem getCurrentStatus() {
-    final isLoggedIn = Supabase.instance.client.auth.currentUser != null;
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    final isLoggedIn = currentUser != null && !currentUser.isAnonymous;
     final isSyncing = Get.isRegistered<SyncController>() &&
         SyncController.to.status.value == SyncStatusState.inProgress;
     final isFailure = Get.isRegistered<SyncController>() &&
@@ -237,7 +238,8 @@ class _SyncStatusPageState extends State<SyncStatusPage> {
         );
       }),
       bottomNavigationBar: Obx(() {
-        final isLoggedIn = Supabase.instance.client.auth.currentUser != null;
+        final currentUser = Supabase.instance.client.auth.currentUser;
+        final isLoggedIn = currentUser != null && !currentUser.isAnonymous;
         final isSyncing = Get.isRegistered<SyncController>() &&
             SyncController.to.status.value == SyncStatusState.inProgress;
 

@@ -126,4 +126,16 @@ class AdUnitsDEMO{
       ? "ca-app-pub-3940256099942544/6300978111"
       : "ca-app-pub-3940256099942544/2934735716";
 
+  static String get aiSearchDevRewardedAd => Platform.isAndroid
+      ? "ca-app-pub-3940256099942544/5224354917"
+      : "ca-app-pub-3940256099942544/1712485313";
+
+  static String get aiSearchTier1RewardedAd => Platform.isAndroid
+      ? "ca-app-pub-3940256099942544/5224354917"
+      : "ca-app-pub-3940256099942544/1712485313";
+
+  static String get aiSearchStandardRewardedAd => Platform.isAndroid
+      ? "ca-app-pub-3940256099942544/5224354917"
+      : "ca-app-pub-3940256099942544/1712485313";
+
 }

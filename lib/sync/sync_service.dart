@@ -80,9 +80,9 @@ class SyncService {
   /// Entry point for syncing that first warns if cloud data exists, giving option to prioritize cloud or merge
   static Future<void> checkForConflictsAndSync({bool manualSync = false}) async {
     final user = _supabase.auth.currentUser;
-    if (user == null) {
+    if (user == null || user.isAnonymous) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
-      debugPrint('SyncService: No authenticated user. Skipping sync.');
+      debugPrint('SyncService: No full authenticated user. Skipping sync.');
       return;
     }
 
@@ -209,9 +209,9 @@ class SyncService {
     }
 
     final user = _supabase.auth.currentUser;
-    if (user == null) {
+    if (user == null || user.isAnonymous) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
-      debugPrint('SyncService: No authenticated user. Skipping sync.');
+      debugPrint('SyncService: No full authenticated user. Skipping sync.');
       return;
     }
 
@@ -284,7 +284,7 @@ class SyncService {
   static Future<void> _syncAvatar(String userId) async {
     try {
       final user = _supabase.auth.currentUser;
-      if (user == null) return;
+      if (user == null || user.isAnonymous) return;
 
       final String? avatarUrl = user.userMetadata?['avatar_url'];
       if (avatarUrl == null || avatarUrl.trim().isEmpty) {
