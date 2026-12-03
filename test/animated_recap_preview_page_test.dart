@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wristcheck/model/watches.dart';
@@ -182,6 +184,95 @@ void main() {
         _makeWatch('Watch 3', 'Dress'),
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isTrue);
+    });
+  });
+
+  group('AnimatedRecapPreviewPage top and seasonal icon resolution', () {
+    test('computeTopWatches uses non-repeating random icons when categories are blank', () {
+      for (int seed = 0; seed < 20; seed++) {
+        final worn = [
+          WornWatchesClass(_makeWatch('Watch 1', null), 20),
+          WornWatchesClass(_makeWatch('Watch 2', ''), 10),
+          WornWatchesClass(_makeWatch('Watch 3', 'Not Selected'), 5),
+        ];
+
+        final result = AnimatedRecapPreviewPage.computeTopWatches(
+          worn,
+          random: Random(seed),
+        );
+
+        final icons = [result.top1Icon, result.top2Icon, result.top3Icon];
+        expect(icons.toSet().length, 3);
+        for (final icon in icons) {
+          expect(AnimatedRecapPreviewPage.animationStyleIcons, contains(icon));
+        }
+      }
+    });
+
+    test('computeTopWatches avoids tracked category icons for untracked slots while allowing tracked repeats', () {
+      for (int seed = 0; seed < 20; seed++) {
+        final mixed = [
+          WornWatchesClass(_makeWatch('NoCat', null), 30),
+          WornWatchesClass(_makeWatch('Submariner', 'Diver'), 20),
+          WornWatchesClass(_makeWatch('Tank', 'Dress'), 10),
+        ];
+
+        final mixedResult = AnimatedRecapPreviewPage.computeTopWatches(
+          mixed,
+          random: Random(seed),
+        );
+        expect(mixedResult.top2Icon, 'DIVER');
+        expect(mixedResult.top3Icon, 'DRESS');
+        expect(mixedResult.top1Icon, isNot(anyOf('DIVER', 'DRESS')));
+        expect(
+          AnimatedRecapPreviewPage.animationStyleIcons,
+          contains(mixedResult.top1Icon),
+        );
+      }
+
+      final trackedRepeats = [
+        WornWatchesClass(_makeWatch('Submariner', 'Diver'), 30),
+        WornWatchesClass(_makeWatch('Seamaster', 'Diver'), 20),
+        WornWatchesClass(_makeWatch('NoCat', 'Not Selected'), 10),
+      ];
+      final repeatResult = AnimatedRecapPreviewPage.computeTopWatches(
+        trackedRepeats,
+        random: Random(42),
+      );
+      expect(repeatResult.top1Icon, 'DIVER');
+      expect(repeatResult.top2Icon, 'DIVER');
+      expect(repeatResult.top3Icon, isNot('DIVER'));
+    });
+
+    test('computeSeasonalWatches uses No Data and non-repeating random icons for empty or untracked seasons', () {
+      final springWatch = _makeWatch('Explorer', 'Field')
+        ..wearList = [DateTime(2026, 4, 10)];
+      final autumnBlankWatch = _makeWatch('Unassigned', 'Not Selected')
+        ..wearList = [DateTime(2026, 10, 12)];
+
+      for (int seed = 0; seed < 20; seed++) {
+        final seasons = AnimatedRecapPreviewPage.computeSeasonalWatches(
+          [springWatch, autumnBlankWatch],
+          random: Random(seed),
+        );
+
+        expect(seasons.springText, 'TestBrand Explorer');
+        expect(seasons.springIcon, 'FIELD');
+        expect(seasons.summerText, 'No Data');
+        expect(seasons.autumnText, 'TestBrand Unassigned');
+        expect(seasons.winterText, 'No Data');
+
+        final icons = [
+          seasons.springIcon,
+          seasons.summerIcon,
+          seasons.autumnIcon,
+          seasons.winterIcon,
+        ];
+        expect(icons.toSet().length, 4);
+        for (final icon in icons) {
+          expect(AnimatedRecapPreviewPage.animationStyleIcons, contains(icon));
+        }
+      }
     });
   });
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
@@ -94,6 +95,61 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
   final AnimatedRecapInputs? customInputs;
 
   static const int minWearsForRewind = 30;
+
+  static const List<String> animationStyleIcons = [
+    'DIGITAL',
+    'DIVER',
+    'DRESS',
+    'FIELD',
+    'PILOT',
+    'SPORTS',
+    'SMART',
+  ];
+
+  static bool isCategoryTracked(String? categoryStr) {
+    return CategoryEnumLocalization.fromDbString(categoryStr) !=
+        CategoryEnum.blank;
+  }
+
+  /// Resolves animation icons for a section of slots (e.g., Top 1-3 watches or
+  /// the 4 seasonal watches).
+  ///
+  /// Slots whose watch has a tracked category receive the mapped icon (repeats
+  /// allowed when derived from `watch.category`). Any remaining slots without a
+  /// tracked category or without watch data receive non-repeating random icons
+  /// from [animationStyleIcons], avoiding icons already used in that section.
+  static List<String> resolveSectionIcons(
+    List<Watches?> watches, {
+    Random? random,
+  }) {
+    final rng = random ?? Random();
+    final resolved = List<String?>.filled(watches.length, null);
+    final usedIcons = <String>{};
+
+    // Pass 1: assign tracked category icons first so randomized slots avoid them.
+    for (int i = 0; i < watches.length; i++) {
+      final watch = watches[i];
+      if (watch != null && isCategoryTracked(watch.category)) {
+        final icon = mapCategoryToAnimationStyle(watch.category);
+        resolved[i] = icon;
+        usedIcons.add(icon);
+      }
+    }
+
+    // Pass 2: assign non-repeating random icons for untracked/empty slots.
+    for (int i = 0; i < watches.length; i++) {
+      if (resolved[i] != null) continue;
+      final available = animationStyleIcons
+          .where((icon) => !usedIcons.contains(icon))
+          .toList();
+      final pool = available.isNotEmpty ? available : animationStyleIcons;
+      final picked = pool[rng.nextInt(pool.length)];
+      resolved[i] = picked;
+      usedIcons.add(picked);
+    }
+
+    return resolved.cast<String>();
+  }
 
   static bool hasEnoughDataForRewind(int totalWears2026) {
     return totalWears2026 >= minWearsForRewind;
@@ -196,18 +252,92 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
   static bool hasCategoryTracked(List<Watches> watches) {
     for (final watch in watches) {
       if (watch.isDeleted == true) continue;
-      if (CategoryEnumLocalization.fromDbString(watch.category) !=
-          CategoryEnum.blank) {
+      if (isCategoryTracked(watch.category)) {
         return true;
       }
     }
     return false;
   }
 
+  static ({
+    String top1Text,
+    double top1Worn,
+    String top1Icon,
+    String top2Text,
+    double top2Worn,
+    String top2Icon,
+    String top3Text,
+    double top3Worn,
+    String top3Icon,
+  }) computeTopWatches(
+    List<WornWatchesClass> wornWatches, {
+    Random? random,
+  }) {
+    final watch1 = wornWatches.isNotEmpty ? wornWatches[0].watch : null;
+    final watch2 = wornWatches.length > 1 ? wornWatches[1].watch : null;
+    final watch3 = wornWatches.length > 2 ? wornWatches[2].watch : null;
+
+    final icons = resolveSectionIcons(
+      [watch1, watch2, watch3],
+      random: random,
+    );
+
+    return (
+      top1Text: watch1 != null ? watch1.toString() : 'N/A',
+      top1Worn: wornWatches.isNotEmpty ? wornWatches[0].count.toDouble() : 0,
+      top1Icon: icons[0],
+      top2Text: watch2 != null ? watch2.toString() : 'N/A',
+      top2Worn: wornWatches.length > 1 ? wornWatches[1].count.toDouble() : 0,
+      top2Icon: icons[1],
+      top3Text: watch3 != null ? watch3.toString() : 'N/A',
+      top3Worn: wornWatches.length > 2 ? wornWatches[2].count.toDouble() : 0,
+      top3Icon: icons[2],
+    );
+  }
+
+  static ({
+    String springText,
+    String springIcon,
+    String summerText,
+    String summerIcon,
+    String autumnText,
+    String autumnIcon,
+    String winterText,
+    String winterIcon,
+  }) computeSeasonalWatches(
+    List<Watches> watches, {
+    int targetYear = 2026,
+    Random? random,
+  }) {
+    final springWatch = _getSeasonalTopWatch(watches, [3, 4, 5], targetYear);
+    final summerWatch = _getSeasonalTopWatch(watches, [6, 7, 8], targetYear);
+    final autumnWatch = _getSeasonalTopWatch(watches, [9, 10, 11], targetYear);
+    final winterWatch = _getSeasonalTopWatch(watches, [12, 1, 2], targetYear);
+
+    final icons = resolveSectionIcons(
+      [springWatch, summerWatch, autumnWatch, winterWatch],
+      random: random,
+    );
+
+    return (
+      springText: springWatch != null ? springWatch.toString() : 'No Data',
+      springIcon: icons[0],
+      summerText: summerWatch != null ? summerWatch.toString() : 'No Data',
+      summerIcon: icons[1],
+      autumnText: autumnWatch != null ? autumnWatch.toString() : 'No Data',
+      autumnIcon: icons[2],
+      winterText: winterWatch != null ? winterWatch.toString() : 'No Data',
+      winterIcon: icons[3],
+    );
+  }
+
   /// Computes all 2026 rewind inputs from the user's current Hive watch database.
-  static AnimatedRecapInputs compute2026Inputs() {
+  static AnimatedRecapInputs compute2026Inputs({Random? random}) {
     const year = 2026;
-    final allWatches = Boxes.getAllNonArchivedWatches();
+    final rng = random ?? Random();
+    final allWatches = Boxes.getAllNonArchivedWatches()
+        .where((watch) => watch.isDeleted != true)
+        .toList();
 
     // 0. Time & date inputs for "WristTrack rewind" clock physics animation
     final now = DateTime.now();
@@ -224,7 +354,6 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     final Set<String> daysSet = {};
 
     for (final watch in allWatches) {
-      if (watch.isDeleted == true) continue;
       for (final date in watch.wearList) {
         if (date.year == year) {
           totalWears++;
@@ -268,53 +397,14 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     final String topWatchStyle = topStyleResult.style;
     final double topStyleCount = topStyleResult.count.toDouble();
 
-    // Top 1 Watch
-    final String top1Watch;
-    final double top1WatchWorn;
-    final String topWatch1ICON;
-    if (worn2026.isNotEmpty) {
-      top1Watch = worn2026[0].watch.toString();
-      top1WatchWorn = worn2026[0].count.toDouble();
-      topWatch1ICON = mapCategoryToAnimationStyle(worn2026[0].watch.category);
-    } else {
-      top1Watch = "N/A";
-      top1WatchWorn = 0;
-      topWatch1ICON = "DIVER";
-    }
-
-    // Top 2 Watch
-    final String top2Watch;
-    final double top2WatchWorn;
-    final String topWatch2ICON;
-    if (worn2026.length > 1) {
-      top2Watch = worn2026[1].watch.toString();
-      top2WatchWorn = worn2026[1].count.toDouble();
-      topWatch2ICON = mapCategoryToAnimationStyle(worn2026[1].watch.category);
-    } else {
-      top2Watch = "N/A";
-      top2WatchWorn = 0;
-      topWatch2ICON = "DIVER";
-    }
-
-    // Top 3 Watch
-    final String top3Watch;
-    final double top3WatchWorn;
-    final String topWatch3ICON;
-    if (worn2026.length > 2) {
-      top3Watch = worn2026[2].watch.toString();
-      top3WatchWorn = worn2026[2].count.toDouble();
-      topWatch3ICON = mapCategoryToAnimationStyle(worn2026[2].watch.category);
-    } else {
-      top3Watch = "N/A";
-      top3WatchWorn = 0;
-      topWatch3ICON = "DIVER";
-    }
+    final topWatches = computeTopWatches(worn2026, random: rng);
 
     // 3. Seasonal Top Watches for 2026
-    final spring = _getSeasonalTop(allWatches, [3, 4, 5], year);
-    final summer = _getSeasonalTop(allWatches, [6, 7, 8], year);
-    final autumn = _getSeasonalTop(allWatches, [9, 10, 11], year);
-    final winter = _getSeasonalTop(allWatches, [12, 1, 2], year);
+    final seasons = computeSeasonalWatches(
+      allWatches,
+      targetYear: year,
+      random: rng,
+    );
 
     return AnimatedRecapInputs(
       enoughData: enoughData,
@@ -326,23 +416,23 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
       totalSold: totalSold,
       topWatchStyle: topWatchStyle,
       topStyleCount: topStyleCount,
-      top1Watch: top1Watch,
-      top1WatchWorn: top1WatchWorn,
-      topWatch1ICON: topWatch1ICON,
-      top2Watch: top2Watch,
-      top2WatchWorn: top2WatchWorn,
-      topWatch2ICON: topWatch2ICON,
-      top3Watch: top3Watch,
-      top3WatchWorn: top3WatchWorn,
-      topWatch3ICON: topWatch3ICON,
-      springWatchTEXT: spring.$1,
-      springWatch: spring.$2,
-      summerWatchTEXT: summer.$1,
-      summerWatch: summer.$2,
-      autumnWatchTEXT: autumn.$1,
-      autumnWatch: autumn.$2,
-      winterWatchTEXT: winter.$1,
-      winterWatch: winter.$2,
+      top1Watch: topWatches.top1Text,
+      top1WatchWorn: topWatches.top1Worn,
+      topWatch1ICON: topWatches.top1Icon,
+      top2Watch: topWatches.top2Text,
+      top2WatchWorn: topWatches.top2Worn,
+      topWatch2ICON: topWatches.top2Icon,
+      top3Watch: topWatches.top3Text,
+      top3WatchWorn: topWatches.top3Worn,
+      topWatch3ICON: topWatches.top3Icon,
+      springWatchTEXT: seasons.springText,
+      springWatch: seasons.springIcon,
+      summerWatchTEXT: seasons.summerText,
+      summerWatch: seasons.summerIcon,
+      autumnWatchTEXT: seasons.autumnText,
+      autumnWatch: seasons.autumnIcon,
+      winterWatchTEXT: seasons.winterText,
+      winterWatch: seasons.winterIcon,
       timeSec: timeSec,
       timeMin: timeMin,
       timeHour: timeHour,
@@ -352,13 +442,14 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     );
   }
 
-  static (String text, String icon) _getSeasonalTop(
+  static Watches? _getSeasonalTopWatch(
     List<Watches> watches,
     List<int> months,
     int targetYear,
   ) {
     final Map<Watches, int> watchCounts = {};
     for (final watch in watches) {
+      if (watch.isDeleted == true) continue;
       final c = watch.wearList.where((d) {
         if (months.contains(12) && d.month == 12) {
           return (d.year == targetYear - 1 || d.year == targetYear) &&
@@ -373,12 +464,13 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     // If no seasonal wears in 2026, fallback to all-time seasonal wears
     if (watchCounts.isEmpty) {
       for (final watch in watches) {
+        if (watch.isDeleted == true) continue;
         final c = watch.wearList.where((d) => months.contains(d.month)).length;
         if (c > 0) watchCounts[watch] = c;
       }
     }
     if (watchCounts.isEmpty) {
-      return ("N/A", "DIVER");
+      return null;
     }
     Watches? topWatch;
     int maxC = -1;
@@ -388,7 +480,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
         topWatch = watch;
       }
     });
-    return (topWatch!.toString(), mapCategoryToAnimationStyle(topWatch!.category));
+    return topWatch;
   }
 
   static String mapCategoryToAnimationStyle(String? categoryStr) {

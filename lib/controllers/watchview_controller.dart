@@ -165,7 +165,11 @@ class WatchViewController extends GetxController{
   }
 
   updateImageListIndex(ImageCardWidget newValue, int index){
-    List<ImageCardWidget> updatedList = List.from(imageList);
+    if (index < 0) return;
+    final List<ImageCardWidget> updatedList = List<ImageCardWidget>.from(imageList);
+    while (updatedList.length <= index) {
+      updatedList.add(const ImageCardWidget(image: null));
+    }
     updatedList[index] = newValue;
     imageList(updatedList);
   }

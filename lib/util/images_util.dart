@@ -822,11 +822,16 @@ class ImagesUtil {
     if (imageSource == null) return;
     //Split this method depending on status
     if (watchViewController.watchViewState.value != WatchViewEnum.add) {
-      await  ImagesUtil.pickAndSaveImage(source: imageSource, currentWatch: watch!, index: index);
-      watchViewController.updateImageListIndex(ImageCardWidget(image:  await ImagesUtil.getImage(watch, index)),  index);
+      if (watch == null) return;
+      await ImagesUtil.pickAndSaveImage(source: imageSource, currentWatch: watch, index: index);
+      watchViewController.updateImageListIndex(
+        ImageCardWidget(image: await ImagesUtil.getImage(watch, index)),
+        index,
+      );
     }
     else {
       var tempImage = await ImagesUtil.pickImage(source: imageSource);
+      if (tempImage == null) return;
       watchViewController.updateImage(tempImage, index);
       watchViewController.updateImageListIndex(ImageCardWidget(image: tempImage), index);
     }

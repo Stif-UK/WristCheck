@@ -44,17 +44,20 @@ class _WatchImageCarouselState extends State<WatchImageCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.currentWatch == null || widget.watchViewController.watchViewState.value == WatchViewEnum.add) {
-      return _buildCarousel(widget.currentWatch);
-    }
+    return Obx(() {
+      if (widget.currentWatch == null ||
+          widget.watchViewController.watchViewState.value == WatchViewEnum.add) {
+        return _buildCarousel(widget.currentWatch);
+      }
 
-    return ValueListenableBuilder<Box<Watches>>(
-      valueListenable: Boxes.getWatches().listenable(keys: [widget.currentWatch!.key]),
-      builder: (context, box, _) {
-        final currentWatch = box.get(widget.currentWatch!.key) ?? widget.currentWatch!;
-        return _buildCarousel(currentWatch);
-      },
-    );
+      return ValueListenableBuilder<Box<Watches>>(
+        valueListenable: Boxes.getWatches().listenable(keys: [widget.currentWatch!.key]),
+        builder: (context, box, _) {
+          final currentWatch = box.get(widget.currentWatch!.key) ?? widget.currentWatch!;
+          return _buildCarousel(currentWatch);
+        },
+      );
+    });
   }
 
   Widget _buildCarousel(Watches? currentWatch) {
@@ -104,11 +107,11 @@ class _WatchImageCarouselState extends State<WatchImageCarousel> {
                         controller: _watchCarouselController,
                         itemSnapping: true,
                         onTap: (index) async {
+                          widget.watchViewController.imageList.assignAll(cardWidgets);
                           if (cardWidgets[index].image == null ||
                               widget.watchViewController.watchViewState.value == WatchViewEnum.add) {
                             await ImagesUtil.addImageViaController(index, context, currentWatch);
                           } else {
-                            widget.watchViewController.imageList.assignAll(cardWidgets);
                             Get.to(() => WatchImageGallery(watch: currentWatch!, index: index));
                           }
                         },
