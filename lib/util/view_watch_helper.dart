@@ -89,22 +89,27 @@ class ViewWatchHelper{
     if(dateField.isEmpty || dateField == l10n.notRecorded || dateField == l10n.na || dateField == "Not Recorded" || dateField == "N/A"){
       return null;
     } else {
+      DateTime? parsed;
       try {
         final dateFormat = DateFormat('yMMMd', langController.language.value.toString());
-        return dateFormat.parse(dateField);
-      } on Exception catch (e) {
+        parsed = dateFormat.parse(dateField);
+      } on Exception catch (_) {
         try {
           final dateFormatAlt = DateFormat('MMM d, yyyy', langController.language.value.countryCode);
-          return dateFormatAlt.parse(dateField);
-        } on Exception catch (e2) {
+          parsed = dateFormatAlt.parse(dateField);
+        } on Exception catch (_) {
           try {
             final dateFormatDefault = DateFormat.yMMMd();
-            return dateFormatDefault.parse(dateField);
-          } on Exception catch (e3) {
+            parsed = dateFormatDefault.parse(dateField);
+          } on Exception catch (_) {
             return null;
           }
         }
       }
+      if (!Watches.isValidInputDate(parsed)) {
+        return null;
+      }
+      return parsed;
     }
   }
 

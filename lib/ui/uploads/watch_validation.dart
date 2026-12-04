@@ -194,7 +194,10 @@ class _WatchValidationState extends State<WatchValidation> {
     if (Get.isRegistered<LanguageController>()) {
       final lang = Get.find<LanguageController>().language.value.toString();
       try {
-        return DateFormat('yMMMd', lang).parseStrict(trimmed);
+        final parsed = DateFormat('yMMMd', lang).parseStrict(trimmed);
+        if (Watches.isValidInputDate(parsed)) {
+          return parsed;
+        }
       } catch (_) {}
     }
     return UploadMethods.parseFlexibleDate(trimmed);

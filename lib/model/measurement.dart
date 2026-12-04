@@ -48,17 +48,28 @@ class Measurement extends HiveObject {
     isDirty ??= true;
   }
 
+  static bool _isValidSyncDate(DateTime date) {
+    return date.year >= 1900 && date.year <= 2200;
+  }
+
   /// Serialize to JSON for Supabase upsert
   Map<String, dynamic> toJson(String userId) {
+    final safeAtomicTime = _isValidSyncDate(atomicTime) ? atomicTime : DateTime.now();
+    final safeWatchTime = _isValidSyncDate(watchTime) ? watchTime : DateTime.now();
+    final safeUpdatedAt =
+        (updatedAt != null && _isValidSyncDate(updatedAt!))
+            ? updatedAt!
+            : DateTime.now().toUtc();
+
     return {
       'id': id ?? const Uuid().v4(),
       'user_id': userId,
       'watch_id': watchId,
       'base_line': baseLine,
-      'atomic_time': atomicTime.toIso8601String(),
-      'watch_time': watchTime.toIso8601String(),
+      'atomic_time': safeAtomicTime.toIso8601String(),
+      'watch_time': safeWatchTime.toIso8601String(),
       'raw_accuracy': rawAccuracy,
-      'updated_at': (updatedAt ?? DateTime.now().toUtc()).toIso8601String(),
+      'updated_at': safeUpdatedAt.toIso8601String(),
       'is_deleted': isDeleted ?? false,
     };
   }
