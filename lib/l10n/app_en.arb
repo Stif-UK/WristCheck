@@ -1290,5 +1290,14 @@
   "aiSearchAccuracyHint": "Hint: Adding a reference number/SKU or short description returns more accurate results faster.",
   "aiOrUpgradeToProText": "...or upgrade to WristTrack Pro for unlimited free searches",
   "aiOfflineManualFallbackTitle": "Offline Mode",
-  "aiOfflineManualFallbackMessage": "AI Watch Search requires an internet connection. Opening manual entry."
+  "aiOfflineManualFallbackMessage": "AI Watch Search requires an internet connection. Opening manual entry.",
+  "aiCreditsInfoTitle": "Why AI Search Uses Credits",
+  "aiCreditsInfoButtonLabel": "Why credits?",
+  "aiCreditsInfoBody": "AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack's core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.",
+  "@aiCreditsInfoBody": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "aiCreditsInfoGotItButton": "Got it"
 }

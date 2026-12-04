@@ -3163,4 +3163,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get aiOfflineManualFallbackMessage =>
       'AI Watch Search requires an internet connection. Opening manual entry.';
+
+  @override
+  String get aiCreditsInfoTitle => 'Why AI Search Uses Credits';
+
+  @override
+  String get aiCreditsInfoButtonLabel => 'Why credits?';
+
+  @override
+  String aiCreditsInfoBody(int max) {
+    return 'AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to $max credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.';
+  }
+
+  @override
+  String get aiCreditsInfoGotItButton => 'Got it';
 }

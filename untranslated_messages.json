@@ -57,7 +57,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "de": [
@@ -118,7 +122,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "es": [
@@ -180,7 +188,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "fr": [
@@ -241,7 +253,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "it": [
@@ -302,7 +318,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "pl": [
@@ -353,7 +373,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "pt": [
@@ -404,7 +428,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "pt_BR": [
@@ -455,7 +483,11 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ],
 
   "ru": [
@@ -516,6 +548,10 @@
     "aiSearchAccuracyHint",
     "aiOrUpgradeToProText",
     "aiOfflineManualFallbackTitle",
-    "aiOfflineManualFallbackMessage"
+    "aiOfflineManualFallbackMessage",
+    "aiCreditsInfoTitle",
+    "aiCreditsInfoButtonLabel",
+    "aiCreditsInfoBody",
+    "aiCreditsInfoGotItButton"
   ]
 }

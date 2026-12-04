@@ -163,6 +163,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(upgradeTapped, isTrue);
 
+      // Tapping inline ? icon next to credit balance opens credits info dialog
+      await tester.tap(find.byIcon(Icons.help_outline));
+      await tester.pumpAndSettle();
+      expect(find.text('Why AI Search Uses Credits'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why AI Search Uses Credits'), findsNothing);
+
       // Attaching a photo without reference number raises cost to 2 in Tier 3 config
       await tester.tap(find.text('Attach Photo'));
       await tester.pumpAndSettle();
@@ -298,7 +306,30 @@ void main() {
       );
       expect(closeIconFinder, findsOneWidget);
 
-      await tester.tap(manualTextButton);
+      final whyCreditsLink = find.descendant(
+        of: dialogFinder,
+        matching: find.text('Why credits?'),
+      );
+      expect(whyCreditsLink, findsOneWidget);
+
+      await tester.tap(whyCreditsLink);
+      await tester.pumpAndSettle();
+      expect(find.text('More Credits Needed'), findsNothing);
+      expect(find.text('Why AI Search Uses Credits'), findsOneWidget);
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+
+      // Re-open More Credits Needed to verify Enter Manually flow
+      await tester.ensureVisible(find.text('Find Watch Matches'));
+      await tester.tap(find.text('Find Watch Matches'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(TextButton, 'Enter Manually'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(enteredManually, isTrue);

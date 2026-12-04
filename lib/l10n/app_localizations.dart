@@ -5626,6 +5626,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI Watch Search requires an internet connection. Opening manual entry.'**
   String get aiOfflineManualFallbackMessage;
+
+  /// No description provided for @aiCreditsInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why AI Search Uses Credits'**
+  String get aiCreditsInfoTitle;
+
+  /// No description provided for @aiCreditsInfoButtonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Why credits?'**
+  String get aiCreditsInfoButtonLabel;
+
+  /// No description provided for @aiCreditsInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.'**
+  String aiCreditsInfoBody(int max);
+
+  /// No description provided for @aiCreditsInfoGotItButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get aiCreditsInfoGotItButton;
 }
 
 class _AppLocalizationsDelegate

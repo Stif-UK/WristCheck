@@ -318,6 +318,50 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
     }
   }
 
+  Future<void> _showCreditsInfoDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    await _logEvent('ai_credits_info_opened');
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(l10n.aiCreditsInfoTitle),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l10n.cancel,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            l10n.aiCreditsInfoBody(_creditController.maxBank),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.aiCreditsInfoGotItButton),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _openUpgradeToPro();
+            },
+            icon: const Icon(Icons.star, color: Colors.amber),
+            label: Text(l10n.aiUpgradeToProButton),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showInsufficientCreditsDialog({
     required int requiredCredits,
     required int balance,
@@ -340,7 +384,33 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
             ),
           ],
         ),
-        content: Text(l10n.aiInsufficientCreditsBody(requiredCredits, balance)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.aiInsufficientCreditsBody(requiredCredits, balance)),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  _showCreditsInfoDialog();
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.help_outline, size: 16),
+                label: Text(l10n.aiCreditsInfoButtonLabel),
+              ),
+            ),
+          ],
+        ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         actions: [
           SizedBox(
@@ -677,12 +747,33 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.aiCreditBalanceLabel(balance, maxBank),
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                l10n.aiCreditBalanceLabel(balance, maxBank),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: const Icon(Icons.help_outline, size: 18),
+                              tooltip: l10n.aiCreditsInfoTitle,
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 28,
+                                minHeight: 28,
+                              ),
+                              onPressed: _showCreditsInfoDialog,
+                            ),
+                          ],
                         ),
                         if (isVerifying)
                           Text(
