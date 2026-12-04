@@ -216,9 +216,28 @@ void main() {
       final credit = Get.put(AiCreditController());
       credit.applyServerBalance(0);
 
+      bool enteredManually = false;
+
       await tester.pumpWidget(
-        wrapWithApp(const AiWatchSearchSheet(skipBackendInit: true)),
+        wrapWithApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => AiWatchSearchSheet(
+                    skipBackendInit: true,
+                    onEnterManually: () => enteredManually = true,
+                  ),
+                );
+              },
+              child: const Text('Open Search'),
+            ),
+          ),
+        ),
       );
+      await tester.tap(find.text('Open Search'));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Find Watch Matches'));
@@ -246,13 +265,43 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('More Credits Needed'), findsOneWidget);
+      final dialogFinder = find.byType(AlertDialog);
       expect(
         find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Upgrade to Pro'),
+          of: dialogFinder,
+          matching: find.text('Cancel'),
+        ),
+        findsNothing,
+      );
+      final manualTextButton = find.descendant(
+        of: dialogFinder,
+        matching: find.widgetWithText(TextButton, 'Enter Manually'),
+      );
+      expect(manualTextButton, findsOneWidget);
+      expect(
+        find.descendant(
+          of: dialogFinder,
+          matching: find.widgetWithText(ElevatedButton, 'Upgrade to Pro'),
         ),
         findsOneWidget,
       );
+      expect(
+        find.descendant(
+          of: dialogFinder,
+          matching: find.widgetWithText(ElevatedButton, 'Watch Ad (+1)'),
+        ),
+        findsOneWidget,
+      );
+      final closeIconFinder = find.descendant(
+        of: dialogFinder,
+        matching: find.byIcon(Icons.close),
+      );
+      expect(closeIconFinder, findsOneWidget);
+
+      await tester.tap(manualTextButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(enteredManually, isTrue);
     });
 
     testWidgets('runs lookup, updates balance, and returns selected candidate',
