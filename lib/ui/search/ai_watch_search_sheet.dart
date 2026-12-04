@@ -438,6 +438,29 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
                             ),
                             _buildPhotoCard(context),
                             const SizedBox(height: 8),
+                            Card(
+                              elevation: 1,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ListTile(
+                                dense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 2,
+                                ),
+                                leading: const FaIcon(
+                                  FontAwesomeIcons.lightbulb,
+                                  size: 18,
+                                ),
+                                title: Text(
+                                  l10n.aiSearchAccuracyHint,
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             ResponsiveTwoColumnGrid(
                               children: [
                                 WatchFormField(
@@ -606,48 +629,89 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FaIcon(FontAwesomeIcons.coins, size: 20, color: Colors.amber),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.aiCreditBalanceLabel(balance, maxBank),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+              Row(
+                children: [
+                  const FaIcon(
+                    FontAwesomeIcons.coins,
+                    size: 20,
+                    color: Colors.amber,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.aiCreditBalanceLabel(balance, maxBank),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                        ),
+                        if (isVerifying)
+                          Text(
+                            l10n.aiVerifyingRewardLabel,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (isLoadingBalance || isVerifying)
+                    const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else if (isBankFull)
+                    Chip(label: Text(l10n.aiBankFullLabel))
+                  else
+                    OutlinedButton.icon(
+                      onPressed: (_isSearching || (isLoadingAd && !isAdReady))
+                          ? null
+                          : _watchAdForCredits,
+                      icon: const Icon(Icons.play_circle_outline, size: 18),
+                      label: Text(
+                        isLoadingAd && !isAdReady
+                            ? l10n.aiLoadingAdLabel
+                            : l10n.aiWatchAdButton(
+                                _creditController.creditsPerAd,
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Divider(height: 1),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.aiOrUpgradeToProText,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).hintColor,
                           ),
                     ),
-                    if (isVerifying)
-                      Text(
-                        l10n.aiVerifyingRewardLabel,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                  ],
-                ),
-              ),
-              if (isLoadingBalance || isVerifying)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else if (isBankFull)
-                Chip(label: Text(l10n.aiBankFullLabel))
-              else
-                OutlinedButton.icon(
-                  onPressed: (_isSearching || (isLoadingAd && !isAdReady))
-                      ? null
-                      : _watchAdForCredits,
-                  icon: const Icon(Icons.play_circle_outline, size: 18),
-                  label: Text(
-                    isLoadingAd && !isAdReady
-                        ? l10n.aiLoadingAdLabel
-                        : l10n.aiWatchAdButton(_creditController.creditsPerAd),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _isSearching ? null : _openUpgradeToPro,
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    icon: const Icon(Icons.star, size: 16, color: Colors.amber),
+                    label: Text(l10n.aiUpgradeToProButton),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

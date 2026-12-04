@@ -53,7 +53,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "de": [
@@ -110,7 +114,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "es": [
@@ -168,7 +176,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "fr": [
@@ -225,7 +237,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "it": [
@@ -282,7 +298,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "pl": [
@@ -329,7 +349,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "pt": [
@@ -376,7 +400,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "pt_BR": [
@@ -423,7 +451,11 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ],
 
   "ru": [
@@ -480,6 +512,10 @@
     "aiRewardGrantedMessage",
     "aiRewardPendingMessage",
     "aiPrefilledBannerTitle",
-    "aiPrefilledBannerSubtitle"
+    "aiPrefilledBannerSubtitle",
+    "aiSearchAccuracyHint",
+    "aiOrUpgradeToProText",
+    "aiOfflineManualFallbackTitle",
+    "aiOfflineManualFallbackMessage"
   ]
 }

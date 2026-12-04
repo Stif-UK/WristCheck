@@ -1286,5 +1286,9 @@
   "aiRewardGrantedMessage": "Credits added! Ready to search.",
   "aiRewardPendingMessage": "Reward is still confirming. Tap refresh in a moment.",
   "aiPrefilledBannerTitle": "Pre-filled with AI",
-  "aiPrefilledBannerSubtitle": "Please review all specs before saving."
+  "aiPrefilledBannerSubtitle": "Please review all specs before saving.",
+  "aiSearchAccuracyHint": "Hint: Adding a reference number/SKU or short description returns more accurate results faster.",
+  "aiOrUpgradeToProText": "...or upgrade to WristTrack Pro for unlimited free searches",
+  "aiOfflineManualFallbackTitle": "Offline Mode",
+  "aiOfflineManualFallbackMessage": "AI Watch Search requires an internet connection. Opening manual entry."
 }

@@ -20,6 +20,7 @@ import 'package:wristcheck/ui/watch/tabs/info_tab.dart';
 import 'package:wristcheck/ui/watch/tabs/pro_data_tab.dart';
 import 'package:wristcheck/ui/watch/watchview.dart';
 import 'package:wristcheck/ui/widgets/watch_formfield.dart';
+import 'package:wristcheck/ui/wristcheck_home.dart';
 
 AiWatchCandidate _sampleCandidate({
   AiConfidence confidence = AiConfidence.high,
@@ -136,12 +137,14 @@ void main() {
       credit.applyServerBalance(3);
 
       final fakeImage = File('${Directory.systemTemp.path}/fake_watch.jpg');
+      var upgradeTapped = false;
 
       await tester.pumpWidget(
         wrapWithApp(
           AiWatchSearchSheet(
             skipBackendInit: true,
             pickImageHandler: (_) async => fakeImage,
+            onUpgradeToPro: () => upgradeTapped = true,
           ),
         ),
       );
@@ -149,7 +152,16 @@ void main() {
 
       expect(find.text('3 / 10 Credits'), findsOneWidget);
       expect(find.text('Watch Ad (+1)'), findsOneWidget);
+      expect(
+        find.text('...or upgrade to WristTrack Pro for unlimited free searches'),
+        findsOneWidget,
+      );
+      expect(find.text('Upgrade to Pro'), findsOneWidget);
       expect(find.text('Search cost: 1 credit'), findsNWidgets(2));
+
+      await tester.tap(find.text('Upgrade to Pro'));
+      await tester.pumpAndSettle();
+      expect(upgradeTapped, isTrue);
 
       // Attaching a photo without reference number raises cost to 2 in Tier 3 config
       await tester.tap(find.text('Attach Photo'));
@@ -234,7 +246,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('More Credits Needed'), findsOneWidget);
-      expect(find.text('Upgrade to Pro'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Upgrade to Pro'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('runs lookup, updates balance, and returns selected candidate',
@@ -547,6 +565,94 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(formKey.currentState!.validate(), isTrue);
+    });
+  });
+
+  group('WristCheckHome.openAddWatchFlow', () {
+    testWidgets(
+        'falls back directly to manual entry with snackbar when offline',
+        (tester) async {
+      bool openedManual = false;
+      bool openedChooser = false;
+      final events = <String>[];
+
+      await tester.pumpWidget(
+        wrapWithApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                WristCheckHome.openAddWatchFlow(
+                  context: context,
+                  isAiAvailable: true,
+                  connectivityChecker: () async => false,
+                  onOpenManual: () => openedManual = true,
+                  logEvent: (name) async => events.add(name),
+                  pickMethod: () async {
+                    openedChooser = true;
+                    return AddWatchMethod.manual;
+                  },
+                );
+              },
+              child: const Text('Add Watch'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Add Watch'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(openedManual, isTrue);
+      expect(openedChooser, isFalse);
+      expect(events, contains('add_watch_fab_pressed'));
+      expect(events, contains('ai_search_offline_fallback'));
+      expect(find.text('Offline Mode'), findsOneWidget);
+      expect(
+        find.text(
+          'AI Watch Search requires an internet connection. Opening manual entry.',
+        ),
+        findsOneWidget,
+      );
+
+      // Drain Get.snackbar auto-dismiss timer cleanly.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('shows AddWatchOptionSheet when online and AI is available',
+        (tester) async {
+      bool openedManual = false;
+
+      await tester.pumpWidget(
+        wrapWithApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                WristCheckHome.openAddWatchFlow(
+                  context: context,
+                  isAiAvailable: true,
+                  connectivityChecker: () async => true,
+                  onOpenManual: () => openedManual = true,
+                  logEvent: (_) async {},
+                );
+              },
+              child: const Text('Add Watch'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Add Watch'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Search by Photo'), findsOneWidget);
+      expect(find.text('Enter Manually'), findsOneWidget);
+      expect(openedManual, isFalse);
+
+      await tester.tap(find.text('Enter Manually'));
+      await tester.pumpAndSettle();
+      expect(openedManual, isTrue);
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wristcheck/api/keys.dart';
 import 'package:wristcheck/api/purchase_api.dart';
 import 'package:wristcheck/model/ai_watch_candidate.dart';
 import 'package:wristcheck/util/images_util.dart';
@@ -50,8 +51,24 @@ class AiWatchLookupService {
   static const String _lookupFunctionName = 'watch-ai-lookup';
   static const String _walletsTable = 'ai_credit_wallets';
   static const Duration _lookupTimeout = Duration(seconds: 35);
+  static const Duration _connectivityTimeout = Duration(milliseconds: 1200);
 
   static SupabaseClient get _supabase => Supabase.instance.client;
+
+  /// Fast connectivity check against the Supabase AI host.
+  /// Returns false quickly when offline or on a dead network.
+  static Future<bool> hasNetworkConnection({
+    Duration timeout = _connectivityTimeout,
+  }) async {
+    try {
+      final host = Uri.parse(WristCheckKeys.getSupabaseUrl()).host;
+      if (host.isEmpty) return false;
+      final addresses = await InternetAddress.lookup(host).timeout(timeout);
+      return addresses.any((addr) => addr.rawAddress.isNotEmpty);
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Ensures a Supabase user session exists for AI lookup / SSV credit banking.
   /// If the user is not signed in to a cloud sync account, signs in anonymously.

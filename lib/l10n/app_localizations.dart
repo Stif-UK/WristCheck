@@ -5602,6 +5602,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please review all specs before saving.'**
   String get aiPrefilledBannerSubtitle;
+
+  /// No description provided for @aiSearchAccuracyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hint: Adding a reference number/SKU or short description returns more accurate results faster.'**
+  String get aiSearchAccuracyHint;
+
+  /// No description provided for @aiOrUpgradeToProText.
+  ///
+  /// In en, this message translates to:
+  /// **'...or upgrade to WristTrack Pro for unlimited free searches'**
+  String get aiOrUpgradeToProText;
+
+  /// No description provided for @aiOfflineManualFallbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Mode'**
+  String get aiOfflineManualFallbackTitle;
+
+  /// No description provided for @aiOfflineManualFallbackMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Watch Search requires an internet connection. Opening manual entry.'**
+  String get aiOfflineManualFallbackMessage;
 }
 
 class _AppLocalizationsDelegate

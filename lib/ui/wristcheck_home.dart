@@ -27,6 +27,7 @@ import 'package:wristcheck/ui/watch_home_drawer.dart';
 import 'package:wristcheck/ui/time/time_setting.dart';
 import 'package:wristcheck/ui/widgets/wrist_track_bottom_nav_bar.dart';
 import 'package:wristcheck/controllers/sync_controller.dart';
+import 'package:wristcheck/services/ai_watch_lookup_service.dart';
 import 'package:wristcheck/sync/sync_service.dart';
 import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/util/startup_checks_util.dart';
@@ -35,6 +36,100 @@ class WristCheckHome extends StatefulWidget{
   final wristCheckController = Get.find<WristCheckController>();
   final filterController = Get.find<FilterController>();
 
+  @visibleForTesting
+  static Future<void> openAddWatchFlow({
+    required BuildContext context,
+    required bool isAiAvailable,
+    Future<bool> Function()? connectivityChecker,
+    VoidCallback? onOpenManual,
+    Future<void> Function(String name)? logEvent,
+    Future<AddWatchMethod?> Function()? pickMethod,
+    Future<void> Function(AddWatchMethod method)? openAiMethod,
+  }) async {
+    final log = logEvent ??
+        (name) async {
+          try {
+            await FirebaseAnalytics.instance.logEvent(name: name);
+          } catch (_) {}
+        };
+    final openManual = onOpenManual ?? () => Get.to(() => WatchView());
+
+    await log("add_watch_fab_pressed");
+    if (!isAiAvailable) {
+      openManual();
+      return;
+    }
+
+    final checkOnline =
+        connectivityChecker ?? AiWatchLookupService.hasNetworkConnection;
+    final isOnline = await checkOnline();
+    if (!context.mounted) return;
+
+    if (!isOnline) {
+      await log("ai_search_offline_fallback");
+      final l10n = AppLocalizations.of(context)!;
+      openManual();
+      Get.snackbar(
+        l10n.aiOfflineManualFallbackTitle,
+        l10n.aiOfflineManualFallbackMessage,
+        icon: const Icon(Icons.wifi_off),
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 4),
+      );
+      return;
+    }
+
+    final method = await (pickMethod != null
+        ? pickMethod()
+        : showModalBottomSheet<AddWatchMethod>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => const AddWatchOptionSheet(),
+          ));
+    if (!context.mounted || method == null) return;
+
+    if (method == AddWatchMethod.manual) {
+      openManual();
+      return;
+    }
+
+    if (openAiMethod != null) {
+      await openAiMethod(method);
+      return;
+    }
+
+    switch (method) {
+      case AddWatchMethod.manual:
+        openManual();
+        break;
+      case AddWatchMethod.aiPhoto:
+        final source = await ImagesUtil.imageSourcePopUp(context);
+        if (source == null || !context.mounted) return;
+        final pickedImage = await ImagesUtil.pickImage(source: source);
+        if (pickedImage == null || !context.mounted) return;
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => AiWatchSearchSheet(
+            initialImage: pickedImage,
+            initialEntry: 'photo',
+          ),
+        );
+        break;
+      case AddWatchMethod.aiText:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => const AiWatchSearchSheet(
+            initialEntry: 'make_model',
+            focusMakeField: true,
+          ),
+        );
+        break;
+    }
+  }
 
   @override
   _WristCheckHomeState createState() => _WristCheckHomeState();
@@ -44,6 +139,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
 
   final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   File? _avatarFile;
+  bool _isOpeningAddWatch = false;
 
   //int _currentIndex = 0;
   final List<Widget> _children =[
@@ -123,50 +219,16 @@ class _WristCheckHomeState extends State<WristCheckHome> {
     ];
 
     Future<void> onAddWatchFabPressed() async {
-      await analytics.logEvent(name: "add_watch_fab_pressed");
-      if (!widget.wristCheckController.isAiWatchSearchAvailable) {
-        Get.to(() => WatchView());
-        return;
-      }
-
-      if (!mounted) return;
-      final method = await showModalBottomSheet<AddWatchMethod>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => const AddWatchOptionSheet(),
-      );
-      if (!mounted || method == null) return;
-
-      switch (method) {
-        case AddWatchMethod.manual:
-          Get.to(() => WatchView());
-          break;
-        case AddWatchMethod.aiPhoto:
-          final source = await ImagesUtil.imageSourcePopUp(context);
-          if (source == null || !mounted) return;
-          final pickedImage = await ImagesUtil.pickImage(source: source);
-          if (pickedImage == null || !mounted) return;
-          await showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            builder: (_) => AiWatchSearchSheet(
-              initialImage: pickedImage,
-              initialEntry: 'photo',
-            ),
-          );
-          break;
-        case AddWatchMethod.aiText:
-          await showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            builder: (_) => const AiWatchSearchSheet(
-              initialEntry: 'make_model',
-              focusMakeField: true,
-            ),
-          );
-          break;
+      if (_isOpeningAddWatch) return;
+      _isOpeningAddWatch = true;
+      try {
+        await WristCheckHome.openAddWatchFlow(
+          context: context,
+          isAiAvailable: widget.wristCheckController.isAiWatchSearchAvailable,
+          logEvent: (name) => analytics.logEvent(name: name),
+        );
+      } finally {
+        _isOpeningAddWatch = false;
       }
     }
 

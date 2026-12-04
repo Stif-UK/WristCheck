@@ -3142,6 +3142,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get aiPrefilledBannerSubtitle =>
       'Please review all specs before saving.';
+
+  @override
+  String get aiSearchAccuracyHint =>
+      'Hint: Adding a reference number/SKU or short description returns more accurate results faster.';
+
+  @override
+  String get aiOrUpgradeToProText =>
+      '...or upgrade to WristTrack Pro for unlimited free searches';
+
+  @override
+  String get aiOfflineManualFallbackTitle => 'Offline Mode';
+
+  @override
+  String get aiOfflineManualFallbackMessage =>
+      'AI Watch Search requires an internet connection. Opening manual entry.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
