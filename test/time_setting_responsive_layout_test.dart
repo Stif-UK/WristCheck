@@ -52,6 +52,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(ExpansionTile), findsOneWidget);
+      expect(find.textContaining('days since last new moon'), findsOneWidget);
+      expect(find.textContaining('days since last full moon'), findsOneWidget);
     });
 
     testWidgets('shows all upcoming phases without ExpansionTile centered under moon on tablet',

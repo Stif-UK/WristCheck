@@ -68,12 +68,24 @@ class MoonPhaseWidget extends StatelessWidget {
           const SizedBox(height: 4.0),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text(
-              '${MoonPhaseMethods.getDaysSinceLastNewMoon(date)} days since last new moon',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
+            child: Column(
+              children: [
+                Text(
+                  '${MoonPhaseMethods.getDaysSinceLastNewMoon(date)} days since last new moon',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                ),
+                const SizedBox(height: 2.0),
+                Text(
+                  '${MoonPhaseMethods.getDaysSinceLastFullMoon(date)} days since last full moon',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16.0),
