@@ -534,69 +534,96 @@ class ImagesUtil {
     Watches currentWatch,
     int index, {
     bool triggerSync = true,
+    Directory? appDocsDirOverride,
   }) async {
     String name = "${currentWatch.key}_${currentWatch.manufacturer}_${currentWatch.model}";
     String perspective;
 
-    switch(index){
-      case(0):
+    switch (index) {
+      case 0:
         perspective = "_front";
         break;
-      case(1):
+      case 1:
         perspective = "_back";
         break;
-      case(2):
+      case 2:
         perspective = "_lume";
         break;
       default:
         perspective = "_front";
     }
 
-    //Get the directory and save the file
-    var directory = await getApplicationDocumentsDirectory();
-    //Check if image directory exists - if it doesn't then create it
-    bool exists = await Directory("${directory.path}/img").exists();
-    if(!exists) {
-      await Directory("${directory.path}/img").create();
+    // Get the directory and ensure /img exists
+    final directory = appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+    final imgDir = Directory("${directory.path}/img");
+    if (!await imgDir.exists()) {
+      await imgDir.create(recursive: true);
     }
 
-    //Check if file already exists - if so delete it
-    final pathName = getNamePath(currentWatch, index);
-    if(pathName.isNotEmpty){
-      final cleanOldPath = pathName.startsWith('/') ? pathName : '/$pathName';
-      final oldFile = File("${directory.path}$cleanOldPath");
-      if(await oldFile.exists()){
-        try {
-          await oldFile.delete();
-        } catch (error) {
-          debugPrint("Failed to delete old image: $error");
-        }
+    // Capture the old file path before modifying anything so it is only deleted
+    // after the new image has been written, verified, and saved to Hive.
+    final oldPathName = getNamePath(currentWatch, index);
+    File? oldFile;
+    String? oldFullPath;
+    if (oldPathName.isNotEmpty) {
+      final cleanOldPath = oldPathName.startsWith('/') ? oldPathName : '/$oldPathName';
+      oldFullPath = "${directory.path}$cleanOldPath";
+      oldFile = File(oldFullPath);
+    }
+
+    final int baseMillis = DateTime.now().millisecondsSinceEpoch;
+    final String safeName = name.replaceAll(RegExp('[^A-Za-z0-9]'), '');
+
+    String buildTimestamp(int offset) {
+      final String raw = (baseMillis + offset).toString();
+      return raw.length >= 6 ? raw.substring(raw.length - 6) : raw.padLeft(6, '0');
+    }
+
+    int attempt = 0;
+    late String relativePath;
+    late String imgPath;
+    late File image;
+    while (true) {
+      final String timestamp = buildTimestamp(attempt);
+      relativePath = '/img/$timestamp$safeName$perspective.jpg';
+      imgPath = '${directory.path}$relativePath';
+      image = File(imgPath);
+      if (!await image.exists()) {
+        break;
       }
+      attempt++;
     }
-
-    String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-    timestamp = timestamp.substring(timestamp.length-6);
-    String safeName = name.replaceAll(RegExp('[^A-Za-z0-9]'), '');
-    final String relativePath = '/img/$timestamp$safeName$perspective.jpg';
-    final String imgPath = '${directory.path}$relativePath';
-    final image = File(imgPath);
 
     // Copy the file to its final destination and ensure it fits within upload limits
-    // before persisting metadata and starting sync
-    final copiedFile = await ensureImageWithinSizeLimit(
-      await File(imagePath).copy(image.path),
-    );
+    // before persisting metadata, cleaning up the previous image, or starting sync.
+    File copiedFile;
+    try {
+      copiedFile = await ensureImageWithinSizeLimit(
+        await File(imagePath).copy(image.path),
+      );
+      if (!await copiedFile.exists() || await copiedFile.length() == 0) {
+        throw FileSystemException('Saved image file is empty or missing', copiedFile.path);
+      }
+    } catch (e) {
+      // Clean up partial/empty destination file if one was created, leaving oldFile intact
+      if (await image.exists()) {
+        try {
+          await image.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
 
-    switch(index){
-      case(0):
+    switch (index) {
+      case 0:
         currentWatch.frontImagePath = relativePath;
         currentWatch.frontImageSynced = false;
         break;
-      case(1):
+      case 1:
         currentWatch.backImagePath = relativePath;
         currentWatch.backImageSynced = false;
         break;
-      case(2):
+      case 2:
         currentWatch.lumeImagePath = relativePath;
         currentWatch.lumeImageSynced = false;
         break;
@@ -605,11 +632,40 @@ class ImagesUtil {
     currentWatch.ensureInitialized();
     currentWatch.isDirty = true;
     currentWatch.updatedAt = DateTime.now().toUtc();
-    await currentWatch.save();
+    if (currentWatch.isInBox) {
+      await currentWatch.save();
+    }
 
     updateImageCache(imgPath, copiedFile);
-    final String thumbPath = imgPath.replaceAll(RegExp(r'\.(jpg|png|jpeg)$'), '_thumb.png');
+    final String thumbPath = imgPath.replaceAll(RegExp(r'\.(jpg|png|jpeg)$', caseSensitive: false), '_thumb.png');
     unawaited(generateThumbnailAsync(copiedFile, thumbPath));
+
+    // Delete the previous image file (and its thumbnail) only after the new file and metadata are saved
+    if (oldFile != null && oldFullPath != null) {
+      try {
+        if (p.canonicalize(oldFile.path) != p.canonicalize(copiedFile.path)) {
+          if (await oldFile.exists()) {
+            await oldFile.delete();
+          }
+          clearImageCache(oldFullPath);
+          try {
+            PaintingBinding.instance.imageCache.evict(FileImage(oldFile));
+          } catch (_) {}
+
+          final String oldThumbPath = oldFullPath.replaceAll(
+            RegExp(r'\.(jpg|png|jpeg)$', caseSensitive: false),
+            '_thumb.png',
+          );
+          final oldThumbFile = File(oldThumbPath);
+          if (await oldThumbFile.exists()) {
+            await oldThumbFile.delete();
+          }
+          clearImageCache(oldThumbPath);
+        }
+      } catch (error) {
+        debugPrint("Failed to delete old image: $error");
+      }
+    }
 
     if (triggerSync) {
       unawaited(SyncService.syncData());
@@ -617,109 +673,129 @@ class ImagesUtil {
     return copiedFile;
   }
 
-  static Future<void> deleteImageByIndex(Watches watch, int index) async {
-    final directory = await getApplicationDocumentsDirectory();
+  static Future<void> deleteLocalImageFile(
+    Directory appDocsDir,
+    String? relativePath,
+  ) async {
+    if (relativePath == null || relativePath.trim().isEmpty) return;
+    final trimmed = relativePath.trim();
+    final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+    final fullPath = "${appDocsDir.path}$cleanPath";
+    final file = File(fullPath);
 
-    switch(index){
-      case(0):
-        final front = watch.frontImagePath ?? "";
-        if (front.isNotEmpty) {
-          final cleanPath = front.startsWith('/') ? front : '/$front';
-          final file = File("${directory.path}$cleanPath");
-          if (await file.exists()) {
-            await file.delete().catchError((Object error) => print("Failed to delete old image: $error"));
-          }
-          clearImageCache("${directory.path}$cleanPath");
-        }
-        watch.frontImagePath = "";
-        watch.frontImageSynced = true;
-        break;
-      case(1):
-        final back = watch.backImagePath ?? "";
-        if (back.isNotEmpty) {
-          final cleanPath = back.startsWith('/') ? back : '/$back';
-          final file = File("${directory.path}$cleanPath");
-          if (await file.exists()) {
-            await file.delete().catchError((Object error) => print("Failed to delete old image: $error"));
-          }
-          clearImageCache("${directory.path}$cleanPath");
-        }
-        watch.backImagePath = "";
-        watch.backImageSynced = true;
-        break;
-      case(2):
-        final lume = watch.lumeImagePath ?? "";
-        if (lume.isNotEmpty) {
-          final cleanPath = lume.startsWith('/') ? lume : '/$lume';
-          final file = File("${directory.path}$cleanPath");
-          if (await file.exists()) {
-            await file.delete().catchError((Object error) => print("Failed to delete old image: $error"));
-          }
-          clearImageCache("${directory.path}$cleanPath");
-        }
-        watch.lumeImagePath = "";
-        watch.lumeImageSynced = true;
-        break;
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } catch (error) {
+        debugPrint("Failed to delete old image: $error");
+      }
     }
+    clearImageCache(fullPath);
+    try {
+      PaintingBinding.instance.imageCache.evict(FileImage(file));
+    } catch (_) {}
 
-    watch.ensureInitialized();
-    watch.isDirty = true;
-    watch.updatedAt = DateTime.now().toUtc();
-    await watch.save();
-    unawaited(SyncService.syncData());
+    final thumbPath = fullPath.replaceAll(
+      RegExp(r'\.(jpg|png|jpeg)$', caseSensitive: false),
+      '_thumb.png',
+    );
+    final thumbFile = File(thumbPath);
+    if (await thumbFile.exists()) {
+      try {
+        await thumbFile.delete();
+      } catch (error) {
+        debugPrint("Failed to delete old thumbnail: $error");
+      }
+    }
+    clearImageCache(thumbPath);
   }
 
-  static Future<void> deleteImages(Watches watch) async {
-    final directory = await getApplicationDocumentsDirectory();
-    final front = watch.frontImagePath ?? "";
-    if (front.isNotEmpty) {
-      final cleanFront = front.startsWith('/') ? front : '/$front';
-      final frontFile = File("${directory.path}$cleanFront");
-      if (await frontFile.exists()) {
-        await frontFile.delete().catchError((Object error) => print("Failed to delete old image: $error"));
-      }
-      clearImageCache("${directory.path}$cleanFront");
+  static Future<void> deleteImageByIndex(
+    Watches watch,
+    int index, {
+    bool syncToCloud = true,
+    bool triggerSync = true,
+    Directory? appDocsDirOverride,
+  }) async {
+    final directory = appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+
+    switch (index) {
+      case 0:
+        final hadImage = (watch.frontImagePath ?? '').trim().isNotEmpty;
+        await deleteLocalImageFile(directory, watch.frontImagePath);
+        watch.frontImagePath = "";
+        watch.frontImageSynced = syncToCloud ? !hadImage : true;
+        break;
+      case 1:
+        final hadImage = (watch.backImagePath ?? '').trim().isNotEmpty;
+        await deleteLocalImageFile(directory, watch.backImagePath);
+        watch.backImagePath = "";
+        watch.backImageSynced = syncToCloud ? !hadImage : true;
+        break;
+      case 2:
+        final hadImage = (watch.lumeImagePath ?? '').trim().isNotEmpty;
+        await deleteLocalImageFile(directory, watch.lumeImagePath);
+        watch.lumeImagePath = "";
+        watch.lumeImageSynced = syncToCloud ? !hadImage : true;
+        break;
     }
-    final back = watch.backImagePath ?? "";
-    if (back.isNotEmpty) {
-      final cleanBack = back.startsWith('/') ? back : '/$back';
-      final backFile = File("${directory.path}$cleanBack");
-      if (await backFile.exists()) {
-        await backFile.delete().catchError((Object error) => print("Failed to delete old image: $error"));
+
+    if (syncToCloud) {
+      watch.ensureInitialized();
+      watch.isDirty = true;
+      watch.updatedAt = DateTime.now().toUtc();
+      if (watch.isInBox) {
+        await watch.save();
       }
-      clearImageCache("${directory.path}$cleanBack");
-    }
-    final lume = watch.lumeImagePath ?? "";
-    if (lume.isNotEmpty) {
-      final cleanLume = lume.startsWith('/') ? lume : '/$lume';
-      final lumeFile = File("${directory.path}$cleanLume");
-      if (await lumeFile.exists()) {
-        await lumeFile.delete().catchError((Object error) => print("Failed to delete old image: $error"));
+      if (triggerSync) {
+        unawaited(SyncService.syncData());
       }
-      clearImageCache("${directory.path}$cleanLume");
     }
+  }
+
+  static Future<void> deleteImages(
+    Watches watch, {
+    bool syncToCloud = true,
+    Directory? appDocsDirOverride,
+  }) async {
+    final directory = appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+    final hadFront = (watch.frontImagePath ?? '').trim().isNotEmpty;
+    final hadBack = (watch.backImagePath ?? '').trim().isNotEmpty;
+    final hadLume = (watch.lumeImagePath ?? '').trim().isNotEmpty;
+
+    await deleteLocalImageFile(directory, watch.frontImagePath);
+    await deleteLocalImageFile(directory, watch.backImagePath);
+    await deleteLocalImageFile(directory, watch.lumeImagePath);
 
     watch.frontImagePath = "";
-    watch.frontImageSynced = true;
+    watch.frontImageSynced = syncToCloud ? !hadFront : true;
     watch.backImagePath = "";
-    watch.backImageSynced = true;
+    watch.backImageSynced = syncToCloud ? !hadBack : true;
     watch.lumeImagePath = "";
-    watch.lumeImageSynced = true;
-    watch.ensureInitialized();
-    watch.isDirty = true;
-    watch.updatedAt = DateTime.now().toUtc();
-    if (watch.isInBox) {
-      await watch.save();
+    watch.lumeImageSynced = syncToCloud ? !hadLume : true;
+
+    if (syncToCloud) {
+      watch.ensureInitialized();
+      watch.isDirty = true;
+      watch.updatedAt = DateTime.now().toUtc();
+      if (watch.isInBox) {
+        await watch.save();
+      }
+      unawaited(SyncService.syncData());
     }
-    unawaited(SyncService.syncData());
   }
 
-  ///deleteAllImages() iterates through the open watchbox and deletes all associated images
-  static Future<void> deleteAllImages() async {
+  /// Iterates through the open watchbox and deletes all associated local image files
+  /// without marking watches dirty or triggering a cloud sync.
+  static Future<void> deleteAllImages({Directory? appDocsDirOverride}) async {
     _imageFileCache.clear();
     final watchList = Boxes.getAllWatches();
-    for(var watch in watchList){
-      await ImagesUtil.deleteImages(watch);
+    for (var watch in watchList) {
+      await ImagesUtil.deleteImages(
+        watch,
+        syncToCloud: false,
+        appDocsDirOverride: appDocsDirOverride,
+      );
     }
   }
 
@@ -998,7 +1074,7 @@ class ImagesUtil {
   }
 
   /// Scans `/img` for unreferenced `.jpg`/`.jpeg`/`.png` files (excluding `_thumb.png`)
-  /// and matches them back to watches whose corresponding front/back/lume path is empty.
+  /// and matches them back to watches whose corresponding front/back/lume slot has no file on disk.
   static Future<OrphanedImageRelinkResult> relinkOrphanedImages({
     Directory? imgDirOverride,
     bool triggerSync = true,
@@ -1018,6 +1094,7 @@ class ImagesUtil {
     final Set<String> referencedNamesLower = {};
 
     for (final watch in watches) {
+      if (watch.isDeleted == true) continue;
       for (final path in [watch.frontImagePath, watch.backImagePath, watch.lumeImagePath]) {
         if (path != null && path.trim().isNotEmpty) {
           final fileName = p.basename(path.trim()).toLowerCase();
@@ -1049,6 +1126,22 @@ class ImagesUtil {
         return p.basename(b.path).compareTo(p.basename(a.path));
       }
     });
+
+    bool slotHasExistingFileOnDisk(Watches watch, int slot) {
+      final String? path = switch (slot) {
+        0 => watch.frontImagePath,
+        1 => watch.backImagePath,
+        2 => watch.lumeImagePath,
+        _ => null,
+      };
+      if (path == null || path.trim().isEmpty) return false;
+      final String trimmed = path.trim();
+      final String normalized = trimmed.startsWith('/') ? trimmed : '/$trimmed';
+      if (File('${imgDir.parent.path}$normalized').existsSync()) {
+        return true;
+      }
+      return File(p.join(imgDir.path, p.basename(normalized))).existsSync();
+    }
 
     final Set<String> claimedFileNamesLower = {};
     int slotsRestored = 0;
@@ -1098,10 +1191,27 @@ class ImagesUtil {
         }
       }
 
+      // 3. Fallback match without timestamp/key prefix: <manufacturer><model>_<slot>
+      final barePattern = RegExp(
+        '^${brandModelPart}_$slotLabel\$',
+        caseSensitive: false,
+      );
+      for (final file in orphanedFiles) {
+        final fileName = p.basename(file.path);
+        final lowerName = fileName.toLowerCase();
+        if (claimedFileNamesLower.contains(lowerName)) continue;
+        final baseNoExt = fileName.replaceFirst(imageExt, '');
+        if (barePattern.hasMatch(baseNoExt)) {
+          claimedFileNamesLower.add(lowerName);
+          return fileName;
+        }
+      }
+
       return null;
     }
 
     for (final watch in watches) {
+      if (watch.isDeleted == true) continue;
       final safeBrandModel = '${watch.manufacturer}${watch.model}'
           .replaceAll(RegExp('[^A-Za-z0-9]'), '')
           .toLowerCase();
@@ -1109,7 +1219,7 @@ class ImagesUtil {
 
       bool watchModified = false;
 
-      if (watch.frontImagePath == null || watch.frontImagePath!.trim().isEmpty) {
+      if (!slotHasExistingFileOnDisk(watch, 0)) {
         final matched = findMatchForSlot(
           watch: watch,
           safeBrandModel: safeBrandModel,
@@ -1119,13 +1229,18 @@ class ImagesUtil {
           final relPath = '/img/$matched';
           watch.frontImagePath = relPath;
           watch.frontImageSynced = false;
+          final fullPath = p.join(imgDir.path, matched);
+          clearImageCache(fullPath);
           clearImageCache(getFullPath(relPath));
+          try {
+            PaintingBinding.instance.imageCache.evict(FileImage(File(fullPath)));
+          } catch (_) {}
           slotsRestored++;
           watchModified = true;
         }
       }
 
-      if (watch.backImagePath == null || watch.backImagePath!.trim().isEmpty) {
+      if (!slotHasExistingFileOnDisk(watch, 1)) {
         final matched = findMatchForSlot(
           watch: watch,
           safeBrandModel: safeBrandModel,
@@ -1135,13 +1250,18 @@ class ImagesUtil {
           final relPath = '/img/$matched';
           watch.backImagePath = relPath;
           watch.backImageSynced = false;
+          final fullPath = p.join(imgDir.path, matched);
+          clearImageCache(fullPath);
           clearImageCache(getFullPath(relPath));
+          try {
+            PaintingBinding.instance.imageCache.evict(FileImage(File(fullPath)));
+          } catch (_) {}
           slotsRestored++;
           watchModified = true;
         }
       }
 
-      if (watch.lumeImagePath == null || watch.lumeImagePath!.trim().isEmpty) {
+      if (!slotHasExistingFileOnDisk(watch, 2)) {
         final matched = findMatchForSlot(
           watch: watch,
           safeBrandModel: safeBrandModel,
@@ -1151,7 +1271,12 @@ class ImagesUtil {
           final relPath = '/img/$matched';
           watch.lumeImagePath = relPath;
           watch.lumeImageSynced = false;
+          final fullPath = p.join(imgDir.path, matched);
+          clearImageCache(fullPath);
           clearImageCache(getFullPath(relPath));
+          try {
+            PaintingBinding.instance.imageCache.evict(FileImage(File(fullPath)));
+          } catch (_) {}
           slotsRestored++;
           watchModified = true;
         }
@@ -1161,7 +1286,9 @@ class ImagesUtil {
         watch.ensureInitialized();
         watch.isDirty = true;
         watch.updatedAt = DateTime.now().toUtc();
-        await watch.save();
+        if (watch.isInBox) {
+          await watch.save();
+        }
         watchesUpdated++;
       }
     }

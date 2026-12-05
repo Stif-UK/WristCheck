@@ -17,6 +17,8 @@ import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/ui/user/conflict_resolution_dialog.dart';
 import 'package:wristcheck/util/images_util.dart';
 
+enum SlotPushAction { noop, upload, removeRemote }
+
 class _ImageDownloadRetryState {
   int consecutive404s = 0;
   DateTime? lastAttempt;
@@ -36,26 +38,37 @@ class SyncService {
   static DateTime? lastMeasurementSyncTime;
 
   static final Map<String, _ImageDownloadRetryState> _downloadRetryStates = {};
+  static final Map<String, String> _supersededPathsToCleanup = {};
   static const int _maxAutomatic404Retries = 3;
   static const Duration _missingImageRetryCooldown = Duration(minutes: 15);
+
+  @visibleForTesting
+  static Map<String, String> get supersededPathsForTest => _supersededPathsToCleanup;
 
   static String _normalizeRelativePath(String path) {
     final trimmed = path.trim();
     return trimmed.startsWith('/') ? trimmed : '/$trimmed';
   }
 
-  static bool _hasPendingImageUpload(Watches watch) {
+  @visibleForTesting
+  static SlotPushAction classifySlotPushAction(
+    String? relativePath,
+    bool? alreadySynced,
+  ) {
+    if (relativePath == null || relativePath.trim().isEmpty) {
+      return alreadySynced == false ? SlotPushAction.removeRemote : SlotPushAction.noop;
+    }
+    return alreadySynced == true ? SlotPushAction.noop : SlotPushAction.upload;
+  }
+
+  static bool _hasPendingImageSync(Watches watch) {
     if (watch.isDeleted == true) return false;
-    final hasUnsyncedFront = watch.frontImagePath != null &&
-        watch.frontImagePath!.trim().isNotEmpty &&
-        watch.frontImageSynced != true;
-    final hasUnsyncedBack = watch.backImagePath != null &&
-        watch.backImagePath!.trim().isNotEmpty &&
-        watch.backImageSynced != true;
-    final hasUnsyncedLume = watch.lumeImagePath != null &&
-        watch.lumeImagePath!.trim().isNotEmpty &&
-        watch.lumeImageSynced != true;
-    return hasUnsyncedFront || hasUnsyncedBack || hasUnsyncedLume;
+    return classifySlotPushAction(watch.frontImagePath, watch.frontImageSynced) !=
+            SlotPushAction.noop ||
+        classifySlotPushAction(watch.backImagePath, watch.backImageSynced) !=
+            SlotPushAction.noop ||
+        classifySlotPushAction(watch.lumeImagePath, watch.lumeImageSynced) !=
+            SlotPushAction.noop;
   }
 
   static bool _isNotFoundStorageError(Object error) {
@@ -134,6 +147,7 @@ class SyncService {
           lastWatchSyncTime = null;
           lastMeasurementSyncTime = null;
           _downloadRetryStates.clear();
+          _supersededPathsToCleanup.clear();
           await syncData(manualSync: true);
         },
         textCancel: l.mergeCollectionsOption,
@@ -336,11 +350,26 @@ class SyncService {
     return false;
   }
 
+  static Future<bool> _removeWatchImage({
+    required String userId,
+    required String watchId,
+    required String storageFileName,
+  }) async {
+    final storagePath = '$userId/$watchId/$storageFileName';
+    try {
+      await _supabase.storage.from(_storageBucket).remove([storagePath]);
+      return true;
+    } catch (e) {
+      debugPrint('SyncService: Failed to remove deleted slot $storagePath: $e');
+      return false;
+    }
+  }
+
   /// 1. Push local dirty changes and unsynced images to Supabase
   static Future<bool> _pushLocalChanges(String userId) async {
     final box = Boxes.getWatches();
     final dirtyWatches = box.values
-        .where((w) => w.isDirty == true || w.isDeleted == true || _hasPendingImageUpload(w))
+        .where((w) => w.isDirty == true || w.isDeleted == true || _hasPendingImageSync(w))
         .toList();
 
     debugPrint('SyncService: Found ${dirtyWatches.length} dirty/deleted/unsynced-image local watches to push.');
@@ -403,25 +432,31 @@ class SyncService {
             required bool? alreadySynced,
             required String storageFileName,
           }) async {
-            if (relativePath == null || relativePath.trim().isEmpty) {
-              return true;
+            final action = classifySlotPushAction(relativePath, alreadySynced);
+            switch (action) {
+              case SlotPushAction.noop:
+                return true;
+              case SlotPushAction.removeRemote:
+                return _removeWatchImage(
+                  userId: userId,
+                  watchId: watch.id!,
+                  storageFileName: storageFileName,
+                );
+              case SlotPushAction.upload:
+                final f = File("${directory.path}${_normalizeRelativePath(relativePath!)}");
+                if (!f.existsSync()) {
+                  debugPrint(
+                    'SyncService: Local file missing for watch ${watch.id} ($storageFileName at ${f.path}); skipping upload.',
+                  );
+                  return false;
+                }
+                return _uploadWatchImage(
+                  userId: userId,
+                  watchId: watch.id!,
+                  storageFileName: storageFileName,
+                  localFile: f,
+                );
             }
-            if (alreadySynced == true) {
-              return true;
-            }
-            final f = File("${directory.path}${_normalizeRelativePath(relativePath)}");
-            if (!f.existsSync()) {
-              debugPrint(
-                'SyncService: Local file missing for watch ${watch.id} ($storageFileName at ${f.path}); skipping upload.',
-              );
-              return false;
-            }
-            return _uploadWatchImage(
-              userId: userId,
-              watchId: watch.id!,
-              storageFileName: storageFileName,
-              localFile: f,
-            );
           }
 
           final results = await Future.wait([
@@ -447,12 +482,9 @@ class SyncService {
           final bool lumeOk = results[2];
           bool flagsChanged = false;
 
-          final bool desiredFrontSynced =
-              (watch.frontImagePath == null || watch.frontImagePath!.trim().isEmpty) || frontOk;
-          final bool desiredBackSynced =
-              (watch.backImagePath == null || watch.backImagePath!.trim().isEmpty) || backOk;
-          final bool desiredLumeSynced =
-              (watch.lumeImagePath == null || watch.lumeImagePath!.trim().isEmpty) || lumeOk;
+          final bool desiredFrontSynced = frontOk;
+          final bool desiredBackSynced = backOk;
+          final bool desiredLumeSynced = lumeOk;
 
           if (watch.frontImageSynced != desiredFrontSynced) {
             watch.frontImageSynced = desiredFrontSynced;
@@ -567,79 +599,15 @@ class SyncService {
             await localWatch.delete();
             debugPrint('SyncService: Deleted local watch due to remote soft-delete: ${localWatch.manufacturer} ${localWatch.model}');
           } else if (remoteTime.isAfter(localTime)) {
-            // If remote image paths or primary image index changed, clear stale local image files so they get re-downloaded fresh
-            if (localWatch.frontImagePath != remoteWatch.frontImagePath ||
-                localWatch.backImagePath != remoteWatch.backImagePath ||
-                localWatch.lumeImagePath != remoteWatch.lumeImagePath ||
-                localWatch.primaryImageIndex != remoteWatch.primaryImageIndex) {
-              try {
-                final directory = await getApplicationDocumentsDirectory();
-                if (localWatch.frontImagePath != null && localWatch.frontImagePath!.isNotEmpty) {
-                  final f = File("${directory.path}${_normalizeRelativePath(localWatch.frontImagePath!)}");
-                  if (await f.exists()) await f.delete();
-                }
-                if (localWatch.backImagePath != null && localWatch.backImagePath!.isNotEmpty) {
-                  final f = File("${directory.path}${_normalizeRelativePath(localWatch.backImagePath!)}");
-                  if (await f.exists()) await f.delete();
-                }
-                if (localWatch.lumeImagePath != null && localWatch.lumeImagePath!.isNotEmpty) {
-                  final f = File("${directory.path}${_normalizeRelativePath(localWatch.lumeImagePath!)}");
-                  if (await f.exists()) await f.delete();
-                }
-              } catch (_) {}
+            final directory = await getApplicationDocumentsDirectory();
+            await applyRemoteWatchUpdate(
+              localWatch,
+              remoteWatch,
+              appDocsDirOverride: directory,
+            );
+            if (localWatch.isInBox) {
+              await localWatch.save();
             }
-
-            // Remote is newer, update local record properties
-            localWatch.manufacturer = remoteWatch.manufacturer;
-            localWatch.model = remoteWatch.model;
-            localWatch.serialNumber = remoteWatch.serialNumber;
-            localWatch.favourite = remoteWatch.favourite;
-            localWatch.status = remoteWatch.status;
-            localWatch.purchaseDate = remoteWatch.purchaseDate;
-            localWatch.lastServicedDate = remoteWatch.lastServicedDate;
-            localWatch.serviceInterval = remoteWatch.serviceInterval;
-            localWatch.nextServiceDue = remoteWatch.nextServiceDue;
-            localWatch.notes = remoteWatch.notes;
-            localWatch.wearList = remoteWatch.wearList;
-            localWatch.frontImagePath = remoteWatch.frontImagePath;
-            localWatch.referenceNumber = remoteWatch.referenceNumber;
-            localWatch.backImagePath = remoteWatch.backImagePath;
-            localWatch.movement = remoteWatch.movement;
-            localWatch.category = remoteWatch.category;
-            localWatch.purchasedFrom = remoteWatch.purchasedFrom;
-            localWatch.soldTo = remoteWatch.soldTo;
-            localWatch.purchasePrice = remoteWatch.purchasePrice;
-            localWatch.soldPrice = remoteWatch.soldPrice;
-            localWatch.soldDate = remoteWatch.soldDate;
-            localWatch.deliveryDate = remoteWatch.deliveryDate;
-            localWatch.warrantyEndDate = remoteWatch.warrantyEndDate;
-            localWatch.caseDiameter = remoteWatch.caseDiameter;
-            localWatch.lugWidth = remoteWatch.lugWidth;
-            localWatch.lug2lug = remoteWatch.lug2lug;
-            localWatch.caseThickness = remoteWatch.caseThickness;
-            localWatch.waterResistance = remoteWatch.waterResistance;
-            localWatch.caseMaterial = remoteWatch.caseMaterial;
-            localWatch.winderTPD = remoteWatch.winderTPD;
-            localWatch.winderDirection = remoteWatch.winderDirection;
-            localWatch.dateComplication = remoteWatch.dateComplication;
-            localWatch.lumeImagePath = remoteWatch.lumeImagePath;
-            localWatch.year = remoteWatch.year;
-            localWatch.weight = remoteWatch.weight;
-            localWatch.winderTPDmax = remoteWatch.winderTPDmax;
-            localWatch.value = remoteWatch.value;
-            localWatch.primaryColour = remoteWatch.primaryColour;
-            localWatch.secondaryColour = remoteWatch.secondaryColour;
-            localWatch.powerReserve = remoteWatch.powerReserve;
-            localWatch.crystal = remoteWatch.crystal;
-            localWatch.crown = remoteWatch.crown;
-            localWatch.primaryImageIndex = remoteWatch.primaryImageIndex;
-            localWatch.frontImageSynced = remoteWatch.frontImageSynced;
-            localWatch.backImageSynced = remoteWatch.backImageSynced;
-            localWatch.lumeImageSynced = remoteWatch.lumeImageSynced;
-            localWatch.updatedAt = remoteWatch.updatedAt;
-            localWatch.isDeleted = remoteWatch.isDeleted;
-            localWatch.isDirty = false; // Clean after pulling remote winner
-            await localWatch.save();
             debugPrint('SyncService: Updated local watch from newer remote version: ${localWatch.manufacturer} ${localWatch.model}');
           }
         }
@@ -654,6 +622,162 @@ class SyncService {
     }
     lastWatchSyncTime = DateTime.now().toUtc();
     debugPrint('SyncService: Pulled and synced remote changes from Supabase.');
+  }
+
+  /// Applies a newer [remoteWatch] onto [localWatch] while protecting unsynced local images
+  /// and deferring old-file cleanup until replacement downloads succeed.
+  @visibleForTesting
+  static Future<void> applyRemoteWatchUpdate(
+    Watches localWatch,
+    Watches remoteWatch, {
+    Directory? appDocsDirOverride,
+  }) async {
+    final Directory directory =
+        appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+
+    bool hasUnsyncedLocalImage(String? path, bool? synced) {
+      if (path == null || path.trim().isEmpty) return false;
+      if (synced == true) return false;
+      final file = File('${directory.path}${_normalizeRelativePath(path)}');
+      return file.existsSync();
+    }
+
+    Future<({String? path, bool? synced, bool preservedLocal})> resolveSlot({
+      required String slotName,
+      required String? localPath,
+      required bool? localSynced,
+      required String? remotePath,
+      required bool? remoteSynced,
+    }) async {
+      final String? trimmedLocal =
+          localPath != null && localPath.trim().isNotEmpty ? localPath.trim() : null;
+      final String? trimmedRemote =
+          remotePath != null && remotePath.trim().isNotEmpty ? remotePath.trim() : null;
+
+      if (hasUnsyncedLocalImage(trimmedLocal, localSynced)) {
+        final bool differsFromRemote = trimmedRemote == null ||
+            _normalizeRelativePath(trimmedLocal!) != _normalizeRelativePath(trimmedRemote) ||
+            remoteSynced != true;
+        if (differsFromRemote) {
+          return (path: trimmedLocal, synced: false, preservedLocal: true);
+        }
+      }
+
+      if (trimmedLocal != null) {
+        if (trimmedRemote == null) {
+          // Remote explicitly cleared this image slot -> remove only this slot's local file
+          await ImagesUtil.deleteLocalImageFile(directory, trimmedLocal);
+          if (localWatch.id != null) {
+            _supersededPathsToCleanup.remove('${localWatch.id}/$slotName');
+          }
+        } else if (_normalizeRelativePath(trimmedLocal) !=
+            _normalizeRelativePath(trimmedRemote)) {
+          // Remote replaced this slot -> defer deleting the old local file until the new one downloads
+          if (localWatch.id != null) {
+            _supersededPathsToCleanup['${localWatch.id}/$slotName'] = trimmedLocal;
+          }
+        }
+      }
+
+      return (path: remotePath, synced: remoteSynced, preservedLocal: false);
+    }
+
+    final frontResolution = await resolveSlot(
+      slotName: 'front.jpg',
+      localPath: localWatch.frontImagePath,
+      localSynced: localWatch.frontImageSynced,
+      remotePath: remoteWatch.frontImagePath,
+      remoteSynced: remoteWatch.frontImageSynced,
+    );
+    final backResolution = await resolveSlot(
+      slotName: 'back.jpg',
+      localPath: localWatch.backImagePath,
+      localSynced: localWatch.backImageSynced,
+      remotePath: remoteWatch.backImagePath,
+      remoteSynced: remoteWatch.backImageSynced,
+    );
+    final lumeResolution = await resolveSlot(
+      slotName: 'lume.jpg',
+      localPath: localWatch.lumeImagePath,
+      localSynced: localWatch.lumeImageSynced,
+      remotePath: remoteWatch.lumeImagePath,
+      remoteSynced: remoteWatch.lumeImageSynced,
+    );
+
+    final bool anyLocalImagePreserved = frontResolution.preservedLocal ||
+        backResolution.preservedLocal ||
+        lumeResolution.preservedLocal;
+
+    localWatch.manufacturer = remoteWatch.manufacturer;
+    localWatch.model = remoteWatch.model;
+    localWatch.serialNumber = remoteWatch.serialNumber;
+    localWatch.favourite = remoteWatch.favourite;
+    localWatch.status = remoteWatch.status;
+    localWatch.purchaseDate = remoteWatch.purchaseDate;
+    localWatch.lastServicedDate = remoteWatch.lastServicedDate;
+    localWatch.serviceInterval = remoteWatch.serviceInterval;
+    localWatch.nextServiceDue = remoteWatch.nextServiceDue;
+    localWatch.notes = remoteWatch.notes;
+    localWatch.wearList = remoteWatch.wearList;
+    localWatch.frontImagePath = frontResolution.path;
+    localWatch.referenceNumber = remoteWatch.referenceNumber;
+    localWatch.backImagePath = backResolution.path;
+    localWatch.movement = remoteWatch.movement;
+    localWatch.category = remoteWatch.category;
+    localWatch.purchasedFrom = remoteWatch.purchasedFrom;
+    localWatch.soldTo = remoteWatch.soldTo;
+    localWatch.purchasePrice = remoteWatch.purchasePrice;
+    localWatch.soldPrice = remoteWatch.soldPrice;
+    localWatch.soldDate = remoteWatch.soldDate;
+    localWatch.deliveryDate = remoteWatch.deliveryDate;
+    localWatch.warrantyEndDate = remoteWatch.warrantyEndDate;
+    localWatch.caseDiameter = remoteWatch.caseDiameter;
+    localWatch.lugWidth = remoteWatch.lugWidth;
+    localWatch.lug2lug = remoteWatch.lug2lug;
+    localWatch.caseThickness = remoteWatch.caseThickness;
+    localWatch.waterResistance = remoteWatch.waterResistance;
+    localWatch.caseMaterial = remoteWatch.caseMaterial;
+    localWatch.winderTPD = remoteWatch.winderTPD;
+    localWatch.winderDirection = remoteWatch.winderDirection;
+    localWatch.dateComplication = remoteWatch.dateComplication;
+    localWatch.lumeImagePath = lumeResolution.path;
+    localWatch.year = remoteWatch.year;
+    localWatch.weight = remoteWatch.weight;
+    localWatch.winderTPDmax = remoteWatch.winderTPDmax;
+    localWatch.value = remoteWatch.value;
+    localWatch.primaryColour = remoteWatch.primaryColour;
+    localWatch.secondaryColour = remoteWatch.secondaryColour;
+    localWatch.powerReserve = remoteWatch.powerReserve;
+    localWatch.crystal = remoteWatch.crystal;
+    localWatch.crown = remoteWatch.crown;
+    localWatch.primaryImageIndex = remoteWatch.primaryImageIndex;
+    localWatch.frontImageSynced = frontResolution.synced;
+    localWatch.backImageSynced = backResolution.synced;
+    localWatch.lumeImageSynced = lumeResolution.synced;
+    localWatch.isDeleted = remoteWatch.isDeleted;
+
+    if (anyLocalImagePreserved) {
+      localWatch.isDirty = true;
+      localWatch.updatedAt = DateTime.now().toUtc();
+    } else {
+      localWatch.updatedAt = remoteWatch.updatedAt;
+      localWatch.isDirty = false; // Clean after pulling remote winner
+    }
+  }
+
+  @visibleForTesting
+  static Future<void> finalizeSupersededSlotCleanup(
+    Directory appDocsDir,
+    String slotKey, {
+    required String activeRelativePath,
+  }) async {
+    final superseded = _supersededPathsToCleanup.remove(slotKey);
+    if (superseded == null || superseded.trim().isEmpty) return;
+    if (_normalizeRelativePath(superseded) ==
+        _normalizeRelativePath(activeRelativePath)) {
+      return;
+    }
+    await ImagesUtil.deleteLocalImageFile(appDocsDir, superseded);
   }
 
   /// Push local measurements
@@ -913,15 +1037,20 @@ class SyncService {
       }
 
       final normalizedPath = _normalizeRelativePath(relativePath);
+      final retryKey = '${watch.id}/$slotName';
       final localFile = File("${directory.path}$normalizedPath");
       if (localFile.existsSync()) {
+        await finalizeSupersededSlotCleanup(
+          directory,
+          retryKey,
+          activeRelativePath: normalizedPath,
+        );
         return false;
       }
       if (!_shouldAttemptDownload(watch, slotName, bypassRetryCooldown)) {
         return false;
       }
 
-      final retryKey = '${watch.id}/$slotName';
       final remoteStoragePath = '$userId/${watch.id}/$slotName';
       const int maxTransientAttempts = 2;
 
@@ -942,6 +1071,11 @@ class SyncService {
           }
           PaintingBinding.instance.imageCache.evict(FileImage(localFile));
           _downloadRetryStates.remove(retryKey);
+          await finalizeSupersededSlotCleanup(
+            directory,
+            retryKey,
+            activeRelativePath: normalizedPath,
+          );
           downloaded++;
           if (Get.isRegistered<SyncController>()) {
             SyncController.to.imageSynced.value = downloaded;
