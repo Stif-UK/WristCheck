@@ -14,32 +14,86 @@ import 'package:wristcheck/ui/developer/developer_stats.dart';
 import 'package:wristcheck/ui/more_menu/more_menu.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wrist_rewind_2026_notification.dart';
 
-Future<void> _seed2026Wears(int count, {String status = 'In Collection', bool? isDeleted}) async {
-  final box = Hive.box<Watches>('WatchBox');
-  final watch = Watches()
-    ..manufacturer = 'Omega'
-    ..model = 'Speedmaster'
+Watches _makeHiveWatch({
+  required String manufacturer,
+  required String model,
+  String? status = 'In Collection',
+  bool? isDeleted,
+  required List<DateTime> wearList,
+}) {
+  return Watches()
+    ..manufacturer = manufacturer
+    ..model = model
+    ..serialNumber = null
     ..favourite = false
     ..status = status
-    ..isDeleted = isDeleted
-    ..wearList = List.generate(
+    ..purchaseDate = null
+    ..lastServicedDate = null
+    ..serviceInterval = 0
+    ..nextServiceDue = null
+    ..notes = null
+    ..wearList = wearList
+    ..frontImagePath = null
+    ..referenceNumber = null
+    ..backImagePath = null
+    ..movement = null
+    ..category = null
+    ..purchasedFrom = null
+    ..soldTo = null
+    ..purchasePrice = null
+    ..soldPrice = null
+    ..soldDate = null
+    ..deliveryDate = null
+    ..warrantyEndDate = null
+    ..caseDiameter = null
+    ..lugWidth = null
+    ..lug2lug = null
+    ..caseThickness = null
+    ..waterResistance = null
+    ..caseMaterial = null
+    ..winderTPD = null
+    ..winderDirection = null
+    ..dateComplication = null
+    ..lumeImagePath = null
+    ..year = null
+    ..weight = null
+    ..winderTPDmax = null
+    ..value = null
+    ..primaryColour = null
+    ..secondaryColour = null
+    ..powerReserve = null
+    ..crystal = null
+    ..crown = null
+    ..primaryImageIndex = null
+    ..isDeleted = isDeleted;
+}
+
+Future<void> _seed2026Wears(int count, {String status = 'In Collection', bool? isDeleted}) async {
+  final box = Hive.box<Watches>('WatchBox');
+  final watch = _makeHiveWatch(
+    manufacturer: 'Omega',
+    model: 'Speedmaster',
+    status: status,
+    isDeleted: isDeleted,
+    wearList: List.generate(
       count,
       (i) => DateTime(2026, (i ~/ 28) + 1, (i % 28) + 1),
-    );
+    ),
+  );
   await box.add(watch);
 }
 
 Future<void> _seed2025Wears(int count) async {
   final box = Hive.box<Watches>('WatchBox');
-  final watch = Watches()
-    ..manufacturer = 'Seiko'
-    ..model = 'Alpinist'
-    ..favourite = false
-    ..status = 'In Collection'
-    ..wearList = List.generate(
+  final watch = _makeHiveWatch(
+    manufacturer: 'Seiko',
+    model: 'Alpinist',
+    status: 'In Collection',
+    wearList: List.generate(
       count,
       (i) => DateTime(2025, (i ~/ 28) + 1, (i % 28) + 1),
-    );
+    ),
+  );
   await box.add(watch);
 }
 
@@ -290,7 +344,7 @@ void main() {
     });
 
     testWidgets('DeveloperStats Notifications tab shows countdown status and resets on button tap', (tester) async {
-      await _seed2026Wears(30);
+      await tester.runAsync(() => _seed2026Wears(30));
       final controller = Get.put(WristCheckController());
       final startedAt = DateTime.now().subtract(const Duration(days: 2));
       await WristCheckPreferences.setWristRewind2026FirstShown(startedAt);
@@ -326,7 +380,7 @@ void main() {
     });
 
     testWidgets('DeveloperStats Notifications tab shows ineligible status when < 30 wears in 2026', (tester) async {
-      await _seed2026Wears(12);
+      await tester.runAsync(() => _seed2026Wears(12));
       Get.put(WristCheckController());
 
       await tester.pumpWidget(

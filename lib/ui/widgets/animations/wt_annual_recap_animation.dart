@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:rive/rive.dart';
 import 'package:wristcheck/ui/widgets/icons/wt_static_icon.dart';
@@ -46,8 +48,58 @@ class WTAnnualRecapAnimation extends StatefulWidget {
     this.onControllerReady,
     this.onScreenshotTrigger,
     this.onFinalSlide,
-    this.fit = Fit.contain,
+    this.fit,
+    this.layoutScaleFactor,
   });
+
+  static const Size defaultDesignSize = Size(1080, 2400);
+  static const double tallPhoneMaxAspectRatio = 0.50;
+  static const double standardPhoneMaxAspectRatio = 0.60;
+  static const Color tabletBackdropColor = Color(0xFF1C1C1C);
+
+  /// Chooses an adaptive [Fit] and whether to render inside a centered
+  /// phone-proportioned story frame based on the viewport aspect ratio.
+  ///
+  /// - Tall phones (`aspectRatio <= 0.50`, e.g. Pixel 4, modern iPhones):
+  ///   `Fit.cover` for full-bleed playback with minimal vertical crop.
+  /// - Standard `16:9` phones (`0.50 < aspectRatio <= 0.60`, e.g. iPhone SE):
+  ///   `Fit.fill` so no slide edges are cropped and no side bars appear.
+  /// - Tablets / iPad (`aspectRatio > 0.60`):
+  ///   `Fit.contain` inside a centered story frame so proportions stay intact.
+  static ({Fit fit, bool useStoryFrame}) resolveAdaptiveLayout(
+    Size viewportSize,
+  ) {
+    if (viewportSize.width <= 0 || viewportSize.height <= 0) {
+      return (fit: Fit.contain, useStoryFrame: false);
+    }
+    final aspectRatio = viewportSize.width / viewportSize.height;
+    if (aspectRatio <= tallPhoneMaxAspectRatio) {
+      return (fit: Fit.cover, useStoryFrame: false);
+    }
+    if (aspectRatio <= standardPhoneMaxAspectRatio) {
+      return (fit: Fit.fill, useStoryFrame: false);
+    }
+    return (fit: Fit.contain, useStoryFrame: true);
+  }
+
+  /// Computes a `layoutScaleFactor` for [Fit.layout] so the resized artboard
+  /// matches the widget's aspect ratio while remaining at least as large as
+  /// [artboardSize] in both dimensions (`>= 1080x2400` for `MAIN`).
+  static double computeLayoutScaleFactor({
+    required Size viewportSize,
+    Size artboardSize = defaultDesignSize,
+  }) {
+    if (viewportSize.width <= 0 ||
+        viewportSize.height <= 0 ||
+        artboardSize.width <= 0 ||
+        artboardSize.height <= 0) {
+      return 1.0;
+    }
+    return math.min(
+      viewportSize.width / artboardSize.width,
+      viewportSize.height / artboardSize.height,
+    );
+  }
 
   final double fallbackIconDimensions;
   final String artboardName;
@@ -90,7 +142,8 @@ class WTAnnualRecapAnimation extends StatefulWidget {
   final ValueChanged<WTAnnualRecapAnimationController?>? onControllerReady;
   final VoidCallback? onScreenshotTrigger;
   final VoidCallback? onFinalSlide;
-  final Fit fit;
+  final Fit? fit;
+  final double? layoutScaleFactor;
 
   @override
   State<WTAnnualRecapAnimation> createState() => WTAnnualRecapAnimationState();
@@ -213,10 +266,11 @@ class WTAnnualRecapAnimationController {
 
 class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
   late final _fileLoader = FileLoader.fromAsset(
-    'assets/animation/wristtrack_rewind 02_12.riv',
+    'assets/animation/wristtrack_rewind 03_12.riv',
     riveFactory: Factory.flutter,
   );
   WTAnnualRecapAnimationController? _animController;
+  Size? _originalArtboardSize;
 
   void _onScreenshotTrigger(bool _) {
     widget.onScreenshotTrigger?.call();
@@ -291,6 +345,10 @@ class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
         artboardSelector: ArtboardNamed(widget.artboardName),
         onLoaded: (state) {
           _animController?.dispose();
+          final bounds = state.controller.artboard.bounds;
+          if (bounds.width > 0 && bounds.height > 0) {
+            _originalArtboardSize = Size(bounds.width, bounds.height);
+          }
           final animCtrl = WTAnnualRecapAnimationController(state.controller);
           _animController = animCtrl;
           _applyInputs(widget, animCtrl);
@@ -321,12 +379,67 @@ class WTAnnualRecapAnimationState extends State<WTAnnualRecapAnimation> {
                 ),
               ),
             ),
-            RiveLoaded(:final controller) => RiveWidget(
-              controller: controller,
-              fit: widget.fit,
-              //Fit.layout,
-              layoutScaleFactor: 2.0,
-              hitTestBehavior: RiveHitTestBehavior.opaque,
+            RiveLoaded(:final controller) => LayoutBuilder(
+              builder: (context, constraints) {
+                final artboardSize = _originalArtboardSize ??
+                    WTAnnualRecapAnimation.defaultDesignSize;
+                final viewportSize = constraints.biggest;
+                final adaptive = widget.fit == null
+                    ? WTAnnualRecapAnimation.resolveAdaptiveLayout(viewportSize)
+                    : (fit: widget.fit!, useStoryFrame: false);
+
+                if (adaptive.fit == Fit.layout) {
+                  final scaleFactor = widget.layoutScaleFactor ??
+                      WTAnnualRecapAnimation.computeLayoutScaleFactor(
+                        viewportSize: viewportSize,
+                        artboardSize: artboardSize,
+                      );
+                  return RiveWidget(
+                    controller: controller,
+                    fit: Fit.layout,
+                    layoutScaleFactor: scaleFactor,
+                    hitTestBehavior: RiveHitTestBehavior.opaque,
+                  );
+                }
+
+                final riveWidget = RiveWidget(
+                  controller: controller,
+                  fit: adaptive.fit,
+                  hitTestBehavior: RiveHitTestBehavior.opaque,
+                );
+
+                if (!adaptive.useStoryFrame ||
+                    artboardSize.width <= 0 ||
+                    artboardSize.height <= 0) {
+                  return riveWidget;
+                }
+
+                return Container(
+                  color: WTAnnualRecapAnimation.tabletBackdropColor,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 20,
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: artboardSize.width / artboardSize.height,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.45),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: riveWidget,
+                    ),
+                  ),
+                );
+              },
             ),
           };
         },
