@@ -17,6 +17,7 @@ import 'package:wristcheck/model/enums/upload_status_enum.dart';
 import 'package:wristcheck/model/enums/watch_status_enum.dart';
 import 'package:wristcheck/model/upload_models.dart';
 import 'package:wristcheck/model/watch_methods.dart';
+import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/sync/sync_service.dart';
 import 'package:wristcheck/util/watch_data_validation_facade.dart';
 
@@ -833,7 +834,9 @@ Here is my data:
     if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
 
     final iso = DateTime.tryParse(trimmed);
-    if (iso != null) return iso;
+    if (iso != null) {
+      return Watches.isValidInputDate(iso) ? iso : null;
+    }
 
     final formats = <DateFormat>[
       DateFormat('dd/MM/yyyy'),
@@ -851,7 +854,10 @@ Here is my data:
 
     for (final format in formats) {
       try {
-        return format.parseStrict(trimmed);
+        final parsed = format.parseStrict(trimmed);
+        if (Watches.isValidInputDate(parsed)) {
+          return parsed;
+        }
       } catch (_) {
         // try next format
       }

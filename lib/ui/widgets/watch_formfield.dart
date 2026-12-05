@@ -75,6 +75,7 @@ class _WatchFormFieldState extends State<WatchFormField> {
             textAlign: TextAlign.start,
             style: Theme.of(context).textTheme.bodyLarge,),
           TextFormField(
+            readOnly: date,
             keyboardType: widget.keyboardType,
             enabled: widget.enabled,
             textCapitalization: widget.textCapitalization,

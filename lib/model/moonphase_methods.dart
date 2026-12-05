@@ -56,6 +56,14 @@ class MoonPhaseMethods {
     return (phase * synodicMonth).round();
   }
 
+  /// Calculates the number of days since the last full moon as an integer.
+  static int getDaysSinceLastFullMoon(DateTime date) {
+    const double synodicMonth = 29.530588853;
+    final double phase = getMoonPhase(date);
+    final double phaseSinceFullMoon = phase >= 0.5 ? phase - 0.5 : phase + 0.5;
+    return (phaseSinceFullMoon * synodicMonth).round();
+  }
+
   /// Returns a list of the next upcoming key moon phases (New Moon, First Quarter,
   /// Full Moon, Last Quarter) in chronological order starting from [now].
   static List<UpcomingMoonPhase> getUpcomingMoonPhases(DateTime now, BuildContext context) {

@@ -181,8 +181,33 @@ class Watches extends HiveObject {
     unawaited(SyncService.syncData());
   }
 
+  static const int minInputYear = 1900;
+  static const int maxInputYear = 2100;
+  static const int minSyncYear = 1900;
+  static const int maxSyncYear = 2200;
+
+  /// Whether [date] is within the valid user-input year range (1900–2100).
+  static bool isValidInputDate(DateTime date) {
+    return date.year >= minInputYear && date.year <= maxInputYear;
+  }
+
+  /// Whether [date] can be safely serialized as a 4-digit ISO-8601 year for Postgres timestamptz.
+  static bool isValidSyncDate(DateTime date) {
+    return date.year >= minSyncYear && date.year <= maxSyncYear;
+  }
+
+  static String? _toSafeIso8601(DateTime? date) {
+    if (date == null || !isValidSyncDate(date)) return null;
+    return date.toIso8601String();
+  }
+
   /// Serialize to JSON for Supabase upsert
   Map<String, dynamic> toJson() {
+    final safeUpdatedAt =
+        (updatedAt != null && isValidSyncDate(updatedAt!))
+            ? updatedAt!
+            : DateTime.now().toUtc();
+
     return {
       'id': id ?? const Uuid().v4(),
       'manufacturer': manufacturer,
@@ -190,12 +215,15 @@ class Watches extends HiveObject {
       'serial_number': serialNumber,
       'favourite': favourite,
       'status': status,
-      'purchase_date': purchaseDate?.toIso8601String(),
-      'last_serviced_date': lastServicedDate?.toIso8601String(),
+      'purchase_date': _toSafeIso8601(purchaseDate),
+      'last_serviced_date': _toSafeIso8601(lastServicedDate),
       'service_interval': serviceInterval,
-      'next_service_due': nextServiceDue?.toIso8601String(),
+      'next_service_due': _toSafeIso8601(nextServiceDue),
       'notes': notes,
-      'wear_list': wearList.map((d) => d.toIso8601String()).toList(),
+      'wear_list': wearList
+          .where(isValidSyncDate)
+          .map((d) => d.toIso8601String())
+          .toList(),
       'front_image_path': frontImagePath,
       'reference_number': referenceNumber,
       'back_image_path': backImagePath,
@@ -205,9 +233,9 @@ class Watches extends HiveObject {
       'sold_to': soldTo,
       'purchase_price': purchasePrice,
       'sold_price': soldPrice,
-      'sold_date': soldDate?.toIso8601String(),
-      'delivery_date': deliveryDate?.toIso8601String(),
-      'warranty_end_date': warrantyEndDate?.toIso8601String(),
+      'sold_date': _toSafeIso8601(soldDate),
+      'delivery_date': _toSafeIso8601(deliveryDate),
+      'warranty_end_date': _toSafeIso8601(warrantyEndDate),
       'case_diameter': caseDiameter,
       'lug_width': lugWidth,
       'lug2_lug': lug2lug,
@@ -228,7 +256,7 @@ class Watches extends HiveObject {
       'crystal': crystal,
       'crown': crown,
       'primary_image_index': primaryImageIndex,
-      'updated_at': (updatedAt ?? DateTime.now().toUtc()).toIso8601String(),
+      'updated_at': safeUpdatedAt.toIso8601String(),
       'is_deleted': isDeleted ?? false,
       'front_image_synced': frontImageSynced ?? false,
       'back_image_synced': backImageSynced ?? false,

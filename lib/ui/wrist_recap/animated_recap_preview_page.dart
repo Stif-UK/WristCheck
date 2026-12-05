@@ -96,6 +96,8 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
 
   static const int minWearsForRewind = 30;
 
+  static const String emptyWatchIcon = 'EMPTY';
+
   static const List<String> animationStyleIcons = [
     'DIGITAL',
     'DIVER',
@@ -105,6 +107,11 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     'SPORTS',
     'SMART',
   ];
+
+  static const String springNoDataText = 'Nothing wound up on your wrist';
+  static const String summerNoDataText = 'Nothing watched';
+  static const String autumnNoDataText = 'No ticks, tocked';
+  static const String winterNoDataText = 'Time to track?';
 
   static bool isCategoryTracked(String? categoryStr) {
     return CategoryEnumLocalization.fromDbString(categoryStr) !=
@@ -247,12 +254,27 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     return computeTopWatchStyleAndCount(wornWatches).style;
   }
 
-  /// Returns true if any non-deleted watch has a non-blank category set.
+  /// Resolves the Rive `EnumWatchStyle` icon for the computed [topWatchStyle],
+  /// returning `'EMPTY'` when no category is tracked (e.g. `'N/A'`).
   @visibleForTesting
-  static bool hasCategoryTracked(List<Watches> watches) {
+  static String resolveTopStyleIcon(String topWatchStyle) {
+    if (!isCategoryTracked(topWatchStyle)) {
+      return emptyWatchIcon;
+    }
+    return mapCategoryToAnimationStyle(topWatchStyle);
+  }
+
+  /// Returns true if any non-deleted watch worn in [year] has a non-blank
+  /// category set.
+  @visibleForTesting
+  static bool hasCategoryTracked(
+    List<Watches> watches, {
+    int year = 2026,
+  }) {
     for (final watch in watches) {
       if (watch.isDeleted == true) continue;
-      if (isCategoryTracked(watch.category)) {
+      if (!isCategoryTracked(watch.category)) continue;
+      if (watch.wearList.any((date) => date.year == year)) {
         return true;
       }
     }
@@ -307,27 +329,28 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
   }) computeSeasonalWatches(
     List<Watches> watches, {
     int targetYear = 2026,
-    Random? random,
   }) {
     final springWatch = _getSeasonalTopWatch(watches, [3, 4, 5], targetYear);
     final summerWatch = _getSeasonalTopWatch(watches, [6, 7, 8], targetYear);
     final autumnWatch = _getSeasonalTopWatch(watches, [9, 10, 11], targetYear);
     final winterWatch = _getSeasonalTopWatch(watches, [12, 1, 2], targetYear);
 
-    final icons = resolveSectionIcons(
-      [springWatch, summerWatch, autumnWatch, winterWatch],
-      random: random,
-    );
+    String resolveSeasonalIcon(Watches? watch) {
+      if (watch != null && isCategoryTracked(watch.category)) {
+        return mapCategoryToAnimationStyle(watch.category);
+      }
+      return emptyWatchIcon;
+    }
 
     return (
-      springText: springWatch != null ? springWatch.toString() : 'No Data',
-      springIcon: icons[0],
-      summerText: summerWatch != null ? summerWatch.toString() : 'No Data',
-      summerIcon: icons[1],
-      autumnText: autumnWatch != null ? autumnWatch.toString() : 'No Data',
-      autumnIcon: icons[2],
-      winterText: winterWatch != null ? winterWatch.toString() : 'No Data',
-      winterIcon: icons[3],
+      springText: springWatch != null ? springWatch.toString() : springNoDataText,
+      springIcon: resolveSeasonalIcon(springWatch),
+      summerText: summerWatch != null ? summerWatch.toString() : summerNoDataText,
+      summerIcon: resolveSeasonalIcon(summerWatch),
+      autumnText: autumnWatch != null ? autumnWatch.toString() : autumnNoDataText,
+      autumnIcon: resolveSeasonalIcon(autumnWatch),
+      winterText: winterWatch != null ? winterWatch.toString() : winterNoDataText,
+      winterIcon: resolveSeasonalIcon(winterWatch),
     );
   }
 
@@ -377,7 +400,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     );
     final double totalBought = boughtAndSold.bought.toDouble();
     final double totalSold = boughtAndSold.sold.toDouble();
-    final bool categoryTracked = hasCategoryTracked(nonDeletedWatches);
+    final bool categoryTracked = hasCategoryTracked(allWatches, year: year);
 
     // 2. Fetch watches worn in 2026 from WatchBox database (strictly 2026 for topStyle/topStyleCount)
     List<WornWatchesClass> worn2026Only = [];
@@ -396,6 +419,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     final topStyleResult = computeTopWatchStyleAndCount(worn2026Only);
     final String topWatchStyle = topStyleResult.style;
     final double topStyleCount = topStyleResult.count.toDouble();
+    final String topStyleICON = resolveTopStyleIcon(topWatchStyle);
 
     final topWatches = computeTopWatches(worn2026, random: rng);
 
@@ -403,7 +427,6 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     final seasons = computeSeasonalWatches(
       allWatches,
       targetYear: year,
-      random: rng,
     );
 
     return AnimatedRecapInputs(
@@ -416,6 +439,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
       totalSold: totalSold,
       topWatchStyle: topWatchStyle,
       topStyleCount: topStyleCount,
+      topStyleICON: topStyleICON,
       top1Watch: topWatches.top1Text,
       top1WatchWorn: topWatches.top1Worn,
       topWatch1ICON: topWatches.top1Icon,

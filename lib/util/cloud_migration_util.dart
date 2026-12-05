@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wristcheck/boxes.dart';
+import 'package:wristcheck/model/watch_methods.dart';
+import 'package:wristcheck/model/watches.dart';
 
 class CloudMigrationUtil {
 
@@ -18,14 +20,54 @@ class CloudMigrationUtil {
         watchModified = true;
       }
 
-      // 2. Assign updatedAt timestamp if missing
-      if (watch.updatedAt == null) {
+      // 2. Assign updatedAt timestamp if missing or out of valid sync range
+      if (watch.updatedAt == null || !Watches.isValidSyncDate(watch.updatedAt!)) {
         watch.updatedAt = DateTime.now().toUtc();
         watch.isDirty = true;
         watchModified = true;
       }
 
-      // 3. Ensure sync flags are initialized without forcing already-synced watches dirty on every launch
+      // 3. Sanitize any corrupted/out-of-range dates so Postgres sync cannot fail
+      bool dateCorrupted = false;
+      if (watch.purchaseDate != null && !Watches.isValidSyncDate(watch.purchaseDate!)) {
+        watch.purchaseDate = null;
+        dateCorrupted = true;
+      }
+      if (watch.lastServicedDate != null && !Watches.isValidSyncDate(watch.lastServicedDate!)) {
+        watch.lastServicedDate = null;
+        dateCorrupted = true;
+      }
+      if (watch.nextServiceDue != null && !Watches.isValidSyncDate(watch.nextServiceDue!)) {
+        watch.nextServiceDue = WatchMethods.calculateNextService(
+          watch.purchaseDate,
+          watch.lastServicedDate,
+          watch.serviceInterval,
+        );
+        dateCorrupted = true;
+      }
+      if (watch.soldDate != null && !Watches.isValidSyncDate(watch.soldDate!)) {
+        watch.soldDate = null;
+        dateCorrupted = true;
+      }
+      if (watch.deliveryDate != null && !Watches.isValidSyncDate(watch.deliveryDate!)) {
+        watch.deliveryDate = null;
+        dateCorrupted = true;
+      }
+      if (watch.warrantyEndDate != null && !Watches.isValidSyncDate(watch.warrantyEndDate!)) {
+        watch.warrantyEndDate = null;
+        dateCorrupted = true;
+      }
+      if (watch.wearList.any((d) => !Watches.isValidSyncDate(d))) {
+        watch.wearList = watch.wearList.where(Watches.isValidSyncDate).toList();
+        dateCorrupted = true;
+      }
+      if (dateCorrupted) {
+        watch.updatedAt = DateTime.now().toUtc();
+        watch.isDirty = true;
+        watchModified = true;
+      }
+
+      // 4. Ensure sync flags are initialized without forcing already-synced watches dirty on every launch
       if (watch.isDeleted == null) {
         watch.isDeleted = false;
         watchModified = true;

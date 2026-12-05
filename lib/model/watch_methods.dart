@@ -169,8 +169,8 @@ class WatchMethods {
     //Get the databases
     final Box watchbox = Boxes.getWatches();
     final Box<Measurement> measurements = Boxes.getMeasurements();
-    //1.Delete associated images
-    ImagesUtil.deleteImages(watch);
+    //1.Delete associated images locally without triggering an intermediate sync
+    await ImagesUtil.deleteImages(watch, syncToCloud: false);
     //2. Delete any associated Measurement records
     List<Measurement> recordList = measurements.values.where((record) => record.watchKey == watch.key).toList();
     for(Measurement record in recordList){

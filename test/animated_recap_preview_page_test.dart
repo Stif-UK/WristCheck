@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rive/rive.dart' show Fit;
 import 'package:wristcheck/model/watches.dart';
+import 'package:wristcheck/ui/widgets/animations/wt_annual_recap_animation.dart';
 import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
 import 'package:wristcheck/util/helper_classes.dart';
 
@@ -66,6 +68,21 @@ void main() {
       expect(result.style, 'N/A');
       expect(result.count, 0);
       expect(AnimatedRecapPreviewPage.computeTopWatchStyle(worn), 'N/A');
+    });
+
+    test('resolveTopStyleIcon maps tracked top styles and falls back to EMPTY for N/A', () {
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Diver'), 'DIVER');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Dress'), 'DRESS');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Luxury'), 'DRESS');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Flight'), 'PILOT');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Chronograph'), 'PILOT');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Field'), 'FIELD');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Sports'), 'SPORTS');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Digital'), 'DIGITAL');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Smart Watch'), 'SMART');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('N/A'), 'EMPTY');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon('Not Selected'), 'EMPTY');
+      expect(AnimatedRecapPreviewPage.resolveTopStyleIcon(''), 'EMPTY');
     });
   });
 
@@ -162,26 +179,37 @@ void main() {
 
     test('returns false when all watch categories are null, blank, or Not Selected', () {
       final watches = [
-        _makeWatch('Watch 1', null),
-        _makeWatch('Watch 2', ''),
-        _makeWatch('Watch 3', 'Not Selected'),
+        _makeWatch('Watch 1', null)..wearList = [DateTime(2026, 1, 1)],
+        _makeWatch('Watch 2', '')..wearList = [DateTime(2026, 2, 1)],
+        _makeWatch('Watch 3', 'Not Selected')..wearList = [DateTime(2026, 3, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
     });
 
-    test('ignores deleted watches and returns false if only deleted watch has category', () {
+    test('returns false when categorized watches have no wears in 2026', () {
       final watches = [
-        _makeWatch('ActiveBlank', null),
-        _makeWatch('DeletedWithCat', 'Diver')..isDeleted = true,
+        _makeWatch('UnwornWithCat', 'Diver'),
+        _makeWatch('Only2025WithCat', 'Dress')..wearList = [DateTime(2025, 12, 31)],
+        _makeWatch('Worn2026Blank', 'Not Selected')..wearList = [DateTime(2026, 5, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
     });
 
-    test('returns true when at least one non-deleted watch has a category', () {
+    test('ignores deleted watches and returns false if only deleted watch has category in 2026', () {
       final watches = [
-        _makeWatch('Watch 1', null),
-        _makeWatch('Watch 2', 'Not Selected'),
-        _makeWatch('Watch 3', 'Dress'),
+        _makeWatch('ActiveBlank', null)..wearList = [DateTime(2026, 4, 1)],
+        _makeWatch('DeletedWithCat', 'Diver')
+          ..isDeleted = true
+          ..wearList = [DateTime(2026, 4, 2)],
+      ];
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
+    });
+
+    test('returns true when at least one non-deleted watch worn in 2026 has a category', () {
+      final watches = [
+        _makeWatch('Watch 1', null)..wearList = [DateTime(2026, 1, 1)],
+        _makeWatch('Watch 2', 'Not Selected')..wearList = [DateTime(2026, 2, 1)],
+        _makeWatch('Watch 3', 'Dress')..wearList = [DateTime(2026, 3, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isTrue);
     });
@@ -244,46 +272,99 @@ void main() {
       expect(repeatResult.top3Icon, isNot('DIVER'));
     });
 
-    test('computeSeasonalWatches uses No Data and non-repeating random icons for empty or untracked seasons', () {
+    test('computeSeasonalWatches uses EMPTY icon when category is unavailable and quarter phrases when no watch data exists', () {
       final springWatch = _makeWatch('Explorer', 'Field')
         ..wearList = [DateTime(2026, 4, 10)];
       final autumnBlankWatch = _makeWatch('Unassigned', 'Not Selected')
         ..wearList = [DateTime(2026, 10, 12)];
 
-      for (int seed = 0; seed < 20; seed++) {
-        final seasons = AnimatedRecapPreviewPage.computeSeasonalWatches(
-          [springWatch, autumnBlankWatch],
-          random: Random(seed),
-        );
+      final seasons = AnimatedRecapPreviewPage.computeSeasonalWatches(
+        [springWatch, autumnBlankWatch],
+      );
 
-        expect(seasons.springText, 'TestBrand Explorer');
-        expect(seasons.springIcon, 'FIELD');
-        expect(seasons.summerText, 'No Data');
-        expect(seasons.autumnText, 'TestBrand Unassigned');
-        expect(seasons.winterText, 'No Data');
+      expect(seasons.springText, 'TestBrand Explorer');
+      expect(seasons.springIcon, 'FIELD');
 
-        final icons = [
-          seasons.springIcon,
-          seasons.summerIcon,
-          seasons.autumnIcon,
-          seasons.winterIcon,
-        ];
-        expect(icons.toSet().length, 4);
-        for (final icon in icons) {
-          expect(AnimatedRecapPreviewPage.animationStyleIcons, contains(icon));
-        }
-      }
+      expect(seasons.summerText, 'Nothing watched');
+      expect(seasons.summerIcon, 'EMPTY');
+
+      expect(seasons.autumnText, 'TestBrand Unassigned');
+      expect(seasons.autumnIcon, 'EMPTY');
+
+      expect(seasons.winterText, 'Time to track?');
+      expect(seasons.winterIcon, 'EMPTY');
+
+      final allEmpty = AnimatedRecapPreviewPage.computeSeasonalWatches([]);
+      expect(allEmpty.springText, 'Nothing wound up on your wrist');
+      expect(allEmpty.springIcon, 'EMPTY');
+      expect(allEmpty.summerText, 'Nothing watched');
+      expect(allEmpty.summerIcon, 'EMPTY');
+      expect(allEmpty.autumnText, 'No ticks, tocked');
+      expect(allEmpty.autumnIcon, 'EMPTY');
+      expect(allEmpty.winterText, 'Time to track?');
+      expect(allEmpty.winterIcon, 'EMPTY');
     });
   });
 
   group('WTAnnualRecapAnimation Rive asset integration', () {
-    test('loads assets/animation/wristtrack_rewind 02_12.riv from Flutter asset bundle', () async {
+    test('loads assets/animation/wristtrack_rewind 03_12.riv from Flutter asset bundle', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final data = await rootBundle.load('assets/animation/wristtrack_rewind 02_12.riv');
+      final data = await rootBundle.load('assets/animation/wristtrack_rewind 03_12.riv');
       final bytes = data.buffer.asUint8List();
 
       expect(bytes.length, greaterThan(4));
       expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIVE');
+    });
+
+    test('computeLayoutScaleFactor keeps resized artboard >= 1080x2400 across device aspect ratios', () {
+      const phone = Size(402, 874);
+      final phoneScale = WTAnnualRecapAnimation.computeLayoutScaleFactor(
+        viewportSize: phone,
+      );
+      expect(phone.width / phoneScale, greaterThanOrEqualTo(1080));
+      expect(phone.height / phoneScale, closeTo(2400, 0.001));
+
+      const tablet = Size(820, 1180);
+      final tabletScale = WTAnnualRecapAnimation.computeLayoutScaleFactor(
+        viewportSize: tablet,
+      );
+      expect(tablet.width / tabletScale, greaterThanOrEqualTo(1080));
+      expect(tablet.height / tabletScale, closeTo(2400, 0.001));
+
+      const narrowPhone = Size(360, 840);
+      final narrowScale = WTAnnualRecapAnimation.computeLayoutScaleFactor(
+        viewportSize: narrowPhone,
+      );
+      expect(narrowPhone.width / narrowScale, closeTo(1080, 0.001));
+      expect(narrowPhone.height / narrowScale, greaterThanOrEqualTo(2400));
+    });
+
+    test('resolveAdaptiveLayout chooses Fit.cover for tall phones, Fit.fill for 16:9 phones, and framed Fit.contain for tablets', () {
+      // Pixel 4 / tall modern iPhone
+      expect(
+        WTAnnualRecapAnimation.resolveAdaptiveLayout(const Size(393, 829)),
+        (fit: Fit.cover, useStoryFrame: false),
+      );
+      expect(
+        WTAnnualRecapAnimation.resolveAdaptiveLayout(const Size(402, 874)),
+        (fit: Fit.cover, useStoryFrame: false),
+      );
+
+      // iPhone SE (16:9)
+      expect(
+        WTAnnualRecapAnimation.resolveAdaptiveLayout(const Size(375, 667)),
+        (fit: Fit.fill, useStoryFrame: false),
+      );
+
+      // iPad portrait and landscape
+      expect(
+        WTAnnualRecapAnimation.resolveAdaptiveLayout(const Size(820, 1180)),
+        (fit: Fit.contain, useStoryFrame: true),
+      );
+      expect(
+        WTAnnualRecapAnimation.resolveAdaptiveLayout(const Size(1180, 820)),
+        (fit: Fit.contain, useStoryFrame: true),
+      );
     });
   });
 }
