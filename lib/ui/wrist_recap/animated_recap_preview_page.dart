@@ -264,12 +264,17 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     return mapCategoryToAnimationStyle(topWatchStyle);
   }
 
-  /// Returns true if any non-deleted watch has a non-blank category set.
+  /// Returns true if any non-deleted watch worn in [year] has a non-blank
+  /// category set.
   @visibleForTesting
-  static bool hasCategoryTracked(List<Watches> watches) {
+  static bool hasCategoryTracked(
+    List<Watches> watches, {
+    int year = 2026,
+  }) {
     for (final watch in watches) {
       if (watch.isDeleted == true) continue;
-      if (isCategoryTracked(watch.category)) {
+      if (!isCategoryTracked(watch.category)) continue;
+      if (watch.wearList.any((date) => date.year == year)) {
         return true;
       }
     }
@@ -395,7 +400,7 @@ class AnimatedRecapPreviewPage extends StatefulWidget {
     );
     final double totalBought = boughtAndSold.bought.toDouble();
     final double totalSold = boughtAndSold.sold.toDouble();
-    final bool categoryTracked = hasCategoryTracked(nonDeletedWatches);
+    final bool categoryTracked = hasCategoryTracked(allWatches, year: year);
 
     // 2. Fetch watches worn in 2026 from WatchBox database (strictly 2026 for topStyle/topStyleCount)
     List<WornWatchesClass> worn2026Only = [];

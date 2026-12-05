@@ -179,26 +179,37 @@ void main() {
 
     test('returns false when all watch categories are null, blank, or Not Selected', () {
       final watches = [
-        _makeWatch('Watch 1', null),
-        _makeWatch('Watch 2', ''),
-        _makeWatch('Watch 3', 'Not Selected'),
+        _makeWatch('Watch 1', null)..wearList = [DateTime(2026, 1, 1)],
+        _makeWatch('Watch 2', '')..wearList = [DateTime(2026, 2, 1)],
+        _makeWatch('Watch 3', 'Not Selected')..wearList = [DateTime(2026, 3, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
     });
 
-    test('ignores deleted watches and returns false if only deleted watch has category', () {
+    test('returns false when categorized watches have no wears in 2026', () {
       final watches = [
-        _makeWatch('ActiveBlank', null),
-        _makeWatch('DeletedWithCat', 'Diver')..isDeleted = true,
+        _makeWatch('UnwornWithCat', 'Diver'),
+        _makeWatch('Only2025WithCat', 'Dress')..wearList = [DateTime(2025, 12, 31)],
+        _makeWatch('Worn2026Blank', 'Not Selected')..wearList = [DateTime(2026, 5, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
     });
 
-    test('returns true when at least one non-deleted watch has a category', () {
+    test('ignores deleted watches and returns false if only deleted watch has category in 2026', () {
       final watches = [
-        _makeWatch('Watch 1', null),
-        _makeWatch('Watch 2', 'Not Selected'),
-        _makeWatch('Watch 3', 'Dress'),
+        _makeWatch('ActiveBlank', null)..wearList = [DateTime(2026, 4, 1)],
+        _makeWatch('DeletedWithCat', 'Diver')
+          ..isDeleted = true
+          ..wearList = [DateTime(2026, 4, 2)],
+      ];
+      expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isFalse);
+    });
+
+    test('returns true when at least one non-deleted watch worn in 2026 has a category', () {
+      final watches = [
+        _makeWatch('Watch 1', null)..wearList = [DateTime(2026, 1, 1)],
+        _makeWatch('Watch 2', 'Not Selected')..wearList = [DateTime(2026, 2, 1)],
+        _makeWatch('Watch 3', 'Dress')..wearList = [DateTime(2026, 3, 1)],
       ];
       expect(AnimatedRecapPreviewPage.hasCategoryTracked(watches), isTrue);
     });
