@@ -3148,4 +3148,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Initial Cloud Sync';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Your watch records, accuracy measurements, and watch images are now syncing with the cloud. Depending on the size of your collection, this first sync can take a few minutes.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Please keep WristTrack open and connected to the internet until syncing completes.';
+
+  @override
+  String get firstSyncGotItButton => 'Got it';
+
+  @override
+  String get firstSyncBannerTitle => 'First sync in progress';
+
+  @override
+  String get syncBannerTitle => 'Syncing collection';
+
+  @override
+  String get syncBannerKeepOpen => 'Keep app open & online';
+
+  @override
+  String get syncOverallProgress => 'Overall Progress';
+
+  @override
+  String get syncEtaEstimating => 'Estimating time remaining...';
+
+  @override
+  String get syncEtaAlmostDone => 'Almost done...';
+
+  @override
+  String get syncEtaLessThan15s => 'Less than 15 seconds remaining';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return '~$seconds sec remaining';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return '~$minutes min remaining';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return '~${hours}h ${minutes}m remaining';
+  }
 }

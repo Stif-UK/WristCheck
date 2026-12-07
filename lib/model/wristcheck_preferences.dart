@@ -106,6 +106,10 @@ class WristCheckPreferences {
   //Wrist Recap split-view chart packing
   static const _keyRecapPackCharts = 'recapPackCharts';
 
+  // First sync per-device tracking
+  static const _keyFirstSyncCompletedUserIds = 'firstSyncCompletedUserIds';
+  static const _keyFirstSyncNoticeShownUserIds = 'firstSyncNoticeShownUserIds';
+
   static Future init() async {
     _preferences = await SharedPreferences.getInstance();
     _isInitialized = true;
@@ -854,6 +858,51 @@ class WristCheckPreferences {
     if (!_isInitialized) return;
     await _preferences.remove(_keyWristRewind2026FirstShown);
     await _preferences.remove(_keyWristRewind2026Dismissed);
+  }
+
+  // First sync per-device tracking
+  static List<String> getFirstSyncCompletedUserIds() {
+    if (!_isInitialized) return const [];
+    return _preferences.getStringList(_keyFirstSyncCompletedUserIds) ?? const [];
+  }
+
+  static bool hasCompletedFirstSync(String userId) {
+    if (!_isInitialized || userId.trim().isEmpty) return false;
+    return getFirstSyncCompletedUserIds().contains(userId);
+  }
+
+  static Future<void> markFirstSyncCompleted(String userId) async {
+    if (!_isInitialized || userId.trim().isEmpty) return;
+    final list = List<String>.from(getFirstSyncCompletedUserIds());
+    if (!list.contains(userId)) {
+      list.add(userId);
+      await _preferences.setStringList(_keyFirstSyncCompletedUserIds, list);
+    }
+  }
+
+  static List<String> getFirstSyncNoticeShownUserIds() {
+    if (!_isInitialized) return const [];
+    return _preferences.getStringList(_keyFirstSyncNoticeShownUserIds) ?? const [];
+  }
+
+  static bool hasShownFirstSyncNotice(String userId) {
+    if (!_isInitialized || userId.trim().isEmpty) return false;
+    return getFirstSyncNoticeShownUserIds().contains(userId);
+  }
+
+  static Future<void> markFirstSyncNoticeShown(String userId) async {
+    if (!_isInitialized || userId.trim().isEmpty) return;
+    final list = List<String>.from(getFirstSyncNoticeShownUserIds());
+    if (!list.contains(userId)) {
+      list.add(userId);
+      await _preferences.setStringList(_keyFirstSyncNoticeShownUserIds, list);
+    }
+  }
+
+  static Future<void> clearFirstSyncState() async {
+    if (!_isInitialized) return;
+    await _preferences.remove(_keyFirstSyncCompletedUserIds);
+    await _preferences.remove(_keyFirstSyncNoticeShownUserIds);
   }
 
 }

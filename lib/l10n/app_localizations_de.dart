@@ -3191,4 +3191,62 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Erste Cloud-Synchronisierung';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt aus der Cloud heruntergeladen. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt in die Cloud hochgeladen. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt mit der Cloud synchronisiert. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Bitte lassen Sie WristTrack geöffnet und mit dem Internet verbunden, bis die Synchronisierung abgeschlossen ist.';
+
+  @override
+  String get firstSyncGotItButton => 'Verstanden';
+
+  @override
+  String get firstSyncBannerTitle => 'Erste Synchronisierung läuft';
+
+  @override
+  String get syncBannerTitle => 'Sammlung wird synchronisiert';
+
+  @override
+  String get syncBannerKeepOpen => 'App geöffnet & online lassen';
+
+  @override
+  String get syncOverallProgress => 'Gesamtfortschritt';
+
+  @override
+  String get syncEtaEstimating => 'Verbleibende Zeit wird geschätzt...';
+
+  @override
+  String get syncEtaAlmostDone => 'Fast fertig...';
+
+  @override
+  String get syncEtaLessThan15s => 'Weniger als 15 Sekunden verbleibend';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return '~$seconds Sek. verbleibend';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return '~$minutes Min. verbleibend';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return '~$hours Std. $minutes Min. verbleibend';
+  }
 }

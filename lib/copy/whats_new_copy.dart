@@ -5,19 +5,15 @@ class WhatsNewCopy{
 
   static String getLatestVersionCopy(){
     return
-        "### Version 2.1.0 \n"
+        "### Version 2.1.1 \n"
         "\n"
-            "An evolution on version 2.0, this update focuses on bug fixes and minor improvements\n"
-            "* Improved data sync speed - initial syncs should be faster, especially for users with lots of images\n"
-            "* Improved use of screen space on tablets and foldables\n"
-            "* Multiple different chart types can now be selected for all chart types\n"
-            "* Where charts are based on partial data (i.e. fields not complete for all watches in filter) this is highlighted\n"
-            "* Improved colour chart in Collection Stats to resize gracefully, and added chart to Wrist Recap\n"
-            "* Improvement: Watchbox header now hides on scroll\n"
-            "* Improvement: [Pro] GMT records can now be re-ordered\n"
-            "* Improvement: Sync status page added in App Data menu, showing current database sync status, along with all possible statuses\n"
-            "* Bug Fix: Back gesture navigation works again on watch view\n"
-            "* Bug Fix: Fixed an issue preventing watches being tracked via the calendar view for some users\n"
+            "Further enhancements on WristTrack 2.1\n"
+            "* Improvements to data sync speed and status reporting\n"
+            "* Support for Polish and Brazillian Portugese languages\n"
+            "* Implemented ability to automatically restore images from saved backups\n"
+            "* SAR added to supported currencies\n"
+            "* [Pro]Time since last full moon added to moon phase calculator\n"
+            "* Additional bug fixes and performance improvements"
             "";
 
   }

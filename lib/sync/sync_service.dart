@@ -14,6 +14,7 @@ import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/model/measurement.dart';
 import 'package:wristcheck/model/watches.dart';
+import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/user/conflict_resolution_dialog.dart';
 import 'package:wristcheck/util/images_util.dart';
 
@@ -26,7 +27,14 @@ class _ImageDownloadRetryState {
 }
 
 class SyncService {
-  static final SupabaseClient _supabase = Supabase.instance.client;
+  static SupabaseClient get _supabase => Supabase.instance.client;
+  static SupabaseClient? get _supabaseOrNull {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
   static const String _watchesTable = 'watches';
   static const String _measurementsTable = 'measurements';
   static const String _storageBucket = 'watch_images';
@@ -90,9 +98,153 @@ class SyncService {
     }
   }
 
+  /// Clears incremental pull cursors and retry state without altering UI status.
+  static void clearIncrementalSyncCursors() {
+    lastLocalWriteTime = null;
+    lastWatchSyncTime = null;
+    lastMeasurementSyncTime = null;
+    _downloadRetryStates.clear();
+    _supersededPathsToCleanup.clear();
+  }
+
+  /// Resets per-session sync state when signing out or switching accounts.
+  static void resetSessionState() {
+    clearIncrementalSyncCursors();
+    _syncRequestedAgain = false;
+    _manualSyncRequested = false;
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.resetForSignOut();
+    }
+  }
+
+  /// Marks local non-deleted watches (and their measurements) dirty so they are pushed
+  /// when syncing against a remote account that does not yet contain them (e.g. an empty
+  /// cloud account or after switching accounts).
+  @visibleForTesting
+  static Future<int> markLocalCollectionDirtyForUpload({
+    Set<String>? excludeWatchIds,
+  }) async {
+    final watchBox = Boxes.getWatches();
+    int updatedWatches = 0;
+    final Set<String> targetWatchIds = {};
+    final Set<dynamic> targetWatchKeys = {};
+
+    for (final watch in watchBox.values) {
+      if (watch.isDeleted == true) continue;
+      if (excludeWatchIds != null &&
+          watch.id != null &&
+          excludeWatchIds.contains(watch.id)) {
+        continue;
+      }
+
+      bool changed = false;
+      if (watch.id == null || watch.id!.trim().isEmpty) {
+        watch.id = const Uuid().v4();
+        changed = true;
+      }
+      if (watch.updatedAt == null || !Watches.isValidSyncDate(watch.updatedAt!)) {
+        watch.updatedAt = DateTime.now().toUtc();
+        changed = true;
+      }
+      if (watch.isDeleted == null) {
+        watch.isDeleted = false;
+        changed = true;
+      }
+      if (watch.isDirty != true) {
+        watch.isDirty = true;
+        changed = true;
+      }
+
+      final bool desiredFrontSynced =
+          watch.frontImagePath == null || watch.frontImagePath!.trim().isEmpty;
+      final bool desiredBackSynced =
+          watch.backImagePath == null || watch.backImagePath!.trim().isEmpty;
+      final bool desiredLumeSynced =
+          watch.lumeImagePath == null || watch.lumeImagePath!.trim().isEmpty;
+
+      if (watch.frontImageSynced != desiredFrontSynced) {
+        watch.frontImageSynced = desiredFrontSynced;
+        changed = true;
+      }
+      if (watch.backImageSynced != desiredBackSynced) {
+        watch.backImageSynced = desiredBackSynced;
+        changed = true;
+      }
+      if (watch.lumeImageSynced != desiredLumeSynced) {
+        watch.lumeImageSynced = desiredLumeSynced;
+        changed = true;
+      }
+
+      targetWatchIds.add(watch.id!);
+      if (watch.key != null) {
+        targetWatchKeys.add(watch.key);
+      }
+
+      if (changed) {
+        if (watch.isInBox) {
+          await watch.save();
+        }
+        updatedWatches++;
+      }
+    }
+
+    if (Hive.isBoxOpen('AccuracyBox')) {
+      final measurementBox = Boxes.getMeasurements();
+      final Map<dynamic, String> watchIdByKey = {
+        for (final w in watchBox.values)
+          if (w.key != null && w.id != null) w.key: w.id!,
+      };
+
+      for (final measurement in measurementBox.values) {
+        if (measurement.isDeleted == true) continue;
+
+        final String? resolvedWatchId =
+            (measurement.watchId != null && measurement.watchId!.trim().isNotEmpty)
+                ? measurement.watchId
+                : watchIdByKey[measurement.watchKey];
+
+        final bool belongsToTargetWatch =
+            (resolvedWatchId != null && targetWatchIds.contains(resolvedWatchId)) ||
+                targetWatchKeys.contains(measurement.watchKey);
+        if (!belongsToTargetWatch) continue;
+
+        bool changed = false;
+        if (measurement.id == null || measurement.id!.trim().isEmpty) {
+          measurement.id = const Uuid().v4();
+          changed = true;
+        }
+        if (resolvedWatchId != null && measurement.watchId != resolvedWatchId) {
+          measurement.watchId = resolvedWatchId;
+          changed = true;
+        }
+        if (measurement.updatedAt == null) {
+          measurement.updatedAt = DateTime.now().toUtc();
+          changed = true;
+        }
+        if (measurement.isDeleted == null) {
+          measurement.isDeleted = false;
+          changed = true;
+        }
+        if (measurement.isDirty != true) {
+          measurement.isDirty = true;
+          changed = true;
+        }
+
+        if (changed && measurement.isInBox) {
+          await measurement.save();
+        }
+      }
+    }
+
+    return updatedWatches;
+  }
+
   /// Entry point for syncing that first warns if cloud data exists, giving option to prioritize cloud or merge
-  static Future<void> checkForConflictsAndSync({bool manualSync = false}) async {
-    final user = _supabase.auth.currentUser;
+  static Future<void> checkForConflictsAndSync({
+    bool manualSync = false,
+    bool isFreshSignIn = false,
+  }) async {
+    final user = _supabaseOrNull?.auth.currentUser;
     if (user == null || user.isAnonymous) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
       debugPrint('SyncService: No full authenticated user. Skipping sync.');
@@ -100,6 +252,15 @@ class SyncService {
     }
 
     final box = Boxes.getWatches();
+    final bool isFirstSync = !WristCheckPreferences.hasCompletedFirstSync(user.id);
+
+    void maybeTriggerFirstSyncAlert(FirstSyncDirection direction) {
+      if (isFirstSync &&
+          !WristCheckPreferences.hasShownFirstSyncNotice(user.id) &&
+          Get.isRegistered<SyncController>()) {
+        SyncController.to.triggerFirstSyncAlert(direction);
+      }
+    }
 
     try {
       final response = await _supabase
@@ -109,12 +270,27 @@ class SyncService {
 
       final List<dynamic> remoteData = response as List<dynamic>;
       if (box.isEmpty) {
-        await syncData(preFetchedWatches: remoteData, manualSync: manualSync);
+        if (remoteData.isNotEmpty) {
+          maybeTriggerFirstSyncAlert(FirstSyncDirection.download);
+        }
+        await syncData(
+          preFetchedWatches: remoteData,
+          manualSync: manualSync,
+          isFirstSync: isFirstSync,
+          direction: FirstSyncDirection.download,
+        );
         return;
       }
 
       if (remoteData.isEmpty) {
-        await syncData(preFetchedWatches: [], manualSync: manualSync);
+        await markLocalCollectionDirtyForUpload();
+        maybeTriggerFirstSyncAlert(FirstSyncDirection.upload);
+        await syncData(
+          preFetchedWatches: [],
+          manualSync: manualSync,
+          isFirstSync: isFirstSync,
+          direction: FirstSyncDirection.upload,
+        );
         return;
       }
 
@@ -122,7 +298,13 @@ class SyncService {
       bool hasUnsyncedLocal = box.values.any((w) => w.id == null || !remoteIds.contains(w.id));
 
       if (!hasUnsyncedLocal) {
-        await syncData(preFetchedWatches: remoteData, manualSync: manualSync);
+        maybeTriggerFirstSyncAlert(FirstSyncDirection.download);
+        await syncData(
+          preFetchedWatches: remoteData,
+          manualSync: manualSync,
+          isFirstSync: isFirstSync,
+          direction: FirstSyncDirection.download,
+        );
         return;
       }
 
@@ -148,7 +330,12 @@ class SyncService {
           lastMeasurementSyncTime = null;
           _downloadRetryStates.clear();
           _supersededPathsToCleanup.clear();
-          await syncData(manualSync: true);
+          maybeTriggerFirstSyncAlert(FirstSyncDirection.download);
+          await syncData(
+            manualSync: true,
+            isFirstSync: isFirstSync,
+            direction: FirstSyncDirection.download,
+          );
         },
         textCancel: l.mergeCollectionsOption,
         cancelTextColor: Colors.black,
@@ -157,16 +344,30 @@ class SyncService {
           Get.back();
           await Future.delayed(const Duration(milliseconds: 100));
           // User chose to merge -> Proceed to detect individual duplicate conflicts
-          await _detectAndResolveDuplicates(box, remoteData);
+          await _detectAndResolveDuplicates(
+            box,
+            remoteData,
+            isFirstSync: isFirstSync,
+            shouldTriggerFirstSyncAlert:
+                isFirstSync && !WristCheckPreferences.hasShownFirstSyncNotice(user.id),
+          );
         },
       );
     } catch (e) {
       debugPrint('SyncService: Error checking conflicts: $e');
-      await syncData(manualSync: manualSync);
+      await syncData(
+        manualSync: manualSync,
+        isFirstSync: isFirstSync,
+      );
     }
   }
 
-  static Future<void> _detectAndResolveDuplicates(Box<Watches> box, List<dynamic> remoteData) async {
+  static Future<void> _detectAndResolveDuplicates(
+    Box<Watches> box,
+    List<dynamic> remoteData, {
+    bool isFirstSync = false,
+    bool shouldTriggerFirstSyncAlert = false,
+  }) async {
     final remoteIds = remoteData.map((e) => e['id'] as String?).toSet();
     List<ConflictItem> conflicts = [];
 
@@ -201,18 +402,42 @@ class SyncService {
                 await item.localWatch.save();
               }
             }
-            await syncData();
+            await markLocalCollectionDirtyForUpload(
+              excludeWatchIds: remoteIds.whereType<String>().toSet(),
+            );
+            if (shouldTriggerFirstSyncAlert && Get.isRegistered<SyncController>()) {
+              SyncController.to.triggerFirstSyncAlert(FirstSyncDirection.bidirectional);
+            }
+            await syncData(
+              isFirstSync: isFirstSync,
+              direction: FirstSyncDirection.bidirectional,
+            );
           },
         ),
         barrierDismissible: false,
       );
     } else {
-      await syncData(preFetchedWatches: remoteData);
+      await markLocalCollectionDirtyForUpload(
+        excludeWatchIds: remoteIds.whereType<String>().toSet(),
+      );
+      if (shouldTriggerFirstSyncAlert && Get.isRegistered<SyncController>()) {
+        SyncController.to.triggerFirstSyncAlert(FirstSyncDirection.bidirectional);
+      }
+      await syncData(
+        preFetchedWatches: remoteData,
+        isFirstSync: isFirstSync,
+        direction: FirstSyncDirection.bidirectional,
+      );
     }
   }
 
   /// Performs a full bidirectional sync with automatic re-sync queuing if triggered during an active sync
-  static Future<void> syncData({List<dynamic>? preFetchedWatches, bool manualSync = false}) async {
+  static Future<void> syncData({
+    List<dynamic>? preFetchedWatches,
+    bool manualSync = false,
+    bool? isFirstSync,
+    FirstSyncDirection direction = FirstSyncDirection.unknown,
+  }) async {
     if (_isSyncing) {
       debugPrint('SyncService: Sync already in progress. Queuing re-sync request.');
       if (manualSync) {
@@ -222,7 +447,7 @@ class SyncService {
       return;
     }
 
-    final user = _supabase.auth.currentUser;
+    final user = _supabaseOrNull?.auth.currentUser;
     if (user == null || user.isAnonymous) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
       debugPrint('SyncService: No full authenticated user. Skipping sync.');
@@ -230,7 +455,19 @@ class SyncService {
     }
 
     _isSyncing = true;
-    _safeSetStatus(SyncStatusState.inProgress);
+    final bool effectiveFirstSync =
+        isFirstSync ?? !WristCheckPreferences.hasCompletedFirstSync(user.id);
+    final Stopwatch? firstSyncSw = effectiveFirstSync ? (Stopwatch()..start()) : null;
+
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.beginSyncSession(
+        isFirstSync: effectiveFirstSync,
+        isManualSync: manualSync,
+        direction: direction,
+      );
+    } else {
+      _safeSetStatus(SyncStatusState.inProgress);
+    }
 
     try {
       do {
@@ -253,6 +490,7 @@ class SyncService {
           // Stage B: Sub-Entities & Media (Parallelized Branch Execution)
           if (Get.isRegistered<SyncController>()) {
             SyncController.to.currentPhase.value = 'accuracy_and_media';
+            SyncController.to.recalculateEta(force: true);
           }
 
           bool downloadComplete = true;
@@ -281,11 +519,36 @@ class SyncService {
             );
             debugPrint('SyncService: Synchronization finished with image sync errors.');
           } else {
+            await WristCheckPreferences.markFirstSyncCompleted(user.id);
+            if (effectiveFirstSync && firstSyncSw != null) {
+              firstSyncSw.stop();
+              try {
+                unawaited(FirebaseAnalytics.instance.logEvent(
+                  name: 'first_sync_completed',
+                  parameters: {
+                    'duration_seconds': firstSyncSw.elapsed.inSeconds,
+                    'watch_count': Boxes.getWatches().length,
+                    'image_count': Get.isRegistered<SyncController>()
+                        ? SyncController.to.imageTotal.value
+                        : 0,
+                    'direction': direction.name,
+                  },
+                ));
+              } catch (_) {}
+            }
             _safeSetStatus(SyncStatusState.upToDate);
             debugPrint('SyncService: Synchronization completed successfully at $lastLocalWriteTime.');
           }
         } catch (e, stackTrace) {
           _safeSetStatus(SyncStatusState.syncFailure, error: e.toString());
+          if (effectiveFirstSync) {
+            try {
+              unawaited(FirebaseAnalytics.instance.logEvent(
+                name: 'first_sync_failed',
+                parameters: {'error': e.toString().substring(0, min(100, e.toString().length))},
+              ));
+            } catch (_) {}
+          }
           debugPrint('SyncService: Error during synchronization: $e');
           debugPrint(stackTrace.toString());
         }
@@ -374,16 +637,43 @@ class SyncService {
 
     debugPrint('SyncService: Found ${dirtyWatches.length} dirty/deleted/unsynced-image local watches to push.');
 
-    if (Get.isRegistered<SyncController>()) {
-      SyncController.to.watchTotal.value = max(1, dirtyWatches.length);
-      SyncController.to.watchSynced.value = 0;
-    }
+    final int priorWatchSynced =
+        Get.isRegistered<SyncController>() ? SyncController.to.watchSynced.value : 0;
 
     if (dirtyWatches.isEmpty) {
-      if (Get.isRegistered<SyncController>()) {
-        SyncController.to.watchSynced.value = SyncController.to.watchTotal.value;
+      if (Get.isRegistered<SyncController>() && SyncController.to.watchTotal.value == 0) {
+        SyncController.to.watchTotal.value = 1;
+        SyncController.to.watchSynced.value = 1;
       }
       return true;
+    }
+
+    int pendingUploadImageCount = 0;
+    for (var watch in dirtyWatches) {
+      if (watch.id == null || watch.isDeleted == true) continue;
+      if (classifySlotPushAction(watch.frontImagePath, watch.frontImageSynced) ==
+          SlotPushAction.upload) {
+        pendingUploadImageCount++;
+      }
+      if (classifySlotPushAction(watch.backImagePath, watch.backImageSynced) ==
+          SlotPushAction.upload) {
+        pendingUploadImageCount++;
+      }
+      if (classifySlotPushAction(watch.lumeImagePath, watch.lumeImageSynced) ==
+          SlotPushAction.upload) {
+        pendingUploadImageCount++;
+      }
+    }
+
+    final int baseImagesSynced =
+        Get.isRegistered<SyncController>() ? SyncController.to.imageSynced.value : 0;
+
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.watchTotal.value = priorWatchSynced + dirtyWatches.length;
+      if (pendingUploadImageCount > 0) {
+        SyncController.to.imageTotal.value = baseImagesSynced + pendingUploadImageCount;
+      }
+      SyncController.to.recalculateEta(force: true);
     }
 
     final List<Map<String, dynamic>> batchPayload = [];
@@ -412,6 +702,7 @@ class SyncService {
     final List<Map<String, dynamic>> syncedFlagUpdates = [];
     bool allSucceeded = true;
     int done = 0;
+    int uploadedImages = 0;
 
     for (var watch in dirtyWatches) {
       if (watch.id != null) {
@@ -444,20 +735,38 @@ class SyncService {
                 );
               case SlotPushAction.upload:
                 final f = File("${directory.path}${_normalizeRelativePath(relativePath!)}");
+                bool ok = false;
                 if (!f.existsSync()) {
                   debugPrint(
                     'SyncService: Local file missing for watch ${watch.id} ($storageFileName at ${f.path}); skipping upload.',
                   );
-                  return false;
+                } else {
+                  ok = await _uploadWatchImage(
+                    userId: userId,
+                    watchId: watch.id!,
+                    storageFileName: storageFileName,
+                    localFile: f,
+                  );
                 }
-                return _uploadWatchImage(
-                  userId: userId,
-                  watchId: watch.id!,
-                  storageFileName: storageFileName,
-                  localFile: f,
-                );
+                uploadedImages++;
+                if (Get.isRegistered<SyncController>()) {
+                  SyncController.to.imageSynced.value = baseImagesSynced + uploadedImages;
+                  SyncController.to.recalculateEta();
+                }
+                return ok;
             }
           }
+
+          final int uploadBatchCount = [
+            classifySlotPushAction(watch.frontImagePath, watch.frontImageSynced) ==
+                SlotPushAction.upload,
+            classifySlotPushAction(watch.backImagePath, watch.backImageSynced) ==
+                SlotPushAction.upload,
+            classifySlotPushAction(watch.lumeImagePath, watch.lumeImageSynced) ==
+                SlotPushAction.upload,
+          ].where((isUpload) => isUpload).length;
+
+          final Stopwatch uploadBatchSw = Stopwatch()..start();
 
           final results = await Future.wait([
             syncImageSlot(
@@ -476,6 +785,14 @@ class SyncService {
               storageFileName: 'lume.jpg',
             ),
           ]);
+
+          uploadBatchSw.stop();
+          if (uploadBatchCount > 0 && Get.isRegistered<SyncController>()) {
+            SyncController.to.recordImageBatch(
+              count: uploadBatchCount,
+              elapsed: uploadBatchSw.elapsed,
+            );
+          }
 
           final bool frontOk = results[0];
           final bool backOk = results[1];
@@ -525,7 +842,7 @@ class SyncService {
 
       done++;
       if (Get.isRegistered<SyncController>()) {
-        SyncController.to.watchSynced.value = done;
+        SyncController.to.watchSynced.value = priorWatchSynced + done;
       }
     }
 
@@ -788,16 +1105,20 @@ class SyncService {
         .where((m) => (m.isDirty == true || m.isDeleted == true))
         .toList();
 
-    if (Get.isRegistered<SyncController>()) {
-      SyncController.to.accuracyTotal.value = max(1, box.values.length);
-      SyncController.to.accuracySynced.value = 0;
-    }
+    final int priorAccuracySynced =
+        Get.isRegistered<SyncController>() ? SyncController.to.accuracySynced.value : 0;
 
     if (dirtyMeasurements.isEmpty) {
-      if (Get.isRegistered<SyncController>()) {
-        SyncController.to.accuracySynced.value = SyncController.to.accuracyTotal.value;
+      if (Get.isRegistered<SyncController>() && SyncController.to.accuracyTotal.value == 0) {
+        SyncController.to.accuracyTotal.value = 1;
+        SyncController.to.accuracySynced.value = 1;
       }
       return;
+    }
+
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.accuracyTotal.value =
+          priorAccuracySynced + dirtyMeasurements.length;
     }
 
     final List<Measurement> validMeasurements = [];
@@ -978,7 +1299,8 @@ class SyncService {
   }
 
   /// 3. Download missing remote images via Supabase Storage and evict from ImageCache.
-  /// Never erases image paths on download failure; uses bounded retries for 404s and surfaces transient errors.
+  /// Downloads up to 3 image slots per watch in parallel, never erases image paths on
+  /// download failure, uses bounded retries for 404s, and surfaces transient errors.
   static Future<bool> _syncImages(String userId, {bool bypassRetryCooldown = false}) async {
     if (bypassRetryCooldown) {
       _downloadRetryStates.clear();
@@ -987,41 +1309,83 @@ class SyncService {
     final box = Boxes.getWatches();
     final directory = await getApplicationDocumentsDirectory();
 
+    final List<({Watches watch, List<({String relativePath, String slotName, int slotIndex})> slots})>
+        pendingWatchDownloads = [];
     int pendingDownloadCount = 0;
-    for (var watch in box.values) {
-      if (watch.id == null || watch.isDeleted == true) continue;
 
-      if (watch.frontImagePath != null && watch.frontImagePath!.trim().isNotEmpty) {
-        final f = File("${directory.path}${_normalizeRelativePath(watch.frontImagePath!)}");
-        if (!f.existsSync() && _shouldAttemptDownload(watch, 'front.jpg', bypassRetryCooldown)) {
-          pendingDownloadCount++;
-        }
-      }
-      if (watch.backImagePath != null && watch.backImagePath!.trim().isNotEmpty) {
-        final f = File("${directory.path}${_normalizeRelativePath(watch.backImagePath!)}");
-        if (!f.existsSync() && _shouldAttemptDownload(watch, 'back.jpg', bypassRetryCooldown)) {
-          pendingDownloadCount++;
-        }
-      }
-      if (watch.lumeImagePath != null && watch.lumeImagePath!.trim().isNotEmpty) {
-        final f = File("${directory.path}${_normalizeRelativePath(watch.lumeImagePath!)}");
-        if (!f.existsSync() && _shouldAttemptDownload(watch, 'lume.jpg', bypassRetryCooldown)) {
-          pendingDownloadCount++;
-        }
+    Future<void> checkSlot({
+      required Watches watch,
+      required String? rawPath,
+      required String slotName,
+      required int slotIndex,
+      required List<({String relativePath, String slotName, int slotIndex})> watchSlots,
+    }) async {
+      if (rawPath == null || rawPath.trim().isEmpty) return;
+      final normalizedPath = _normalizeRelativePath(rawPath);
+      final f = File("${directory.path}$normalizedPath");
+      if (f.existsSync()) {
+        await finalizeSupersededSlotCleanup(
+          directory,
+          '${watch.id}/$slotName',
+          activeRelativePath: normalizedPath,
+        );
+      } else if (_shouldAttemptDownload(watch, slotName, bypassRetryCooldown)) {
+        watchSlots.add((relativePath: rawPath, slotName: slotName, slotIndex: slotIndex));
       }
     }
 
+    for (var watch in box.values) {
+      if (watch.id == null || watch.isDeleted == true) continue;
+
+      final List<({String relativePath, String slotName, int slotIndex})> watchSlots = [];
+      await checkSlot(
+        watch: watch,
+        rawPath: watch.frontImagePath,
+        slotName: 'front.jpg',
+        slotIndex: 0,
+        watchSlots: watchSlots,
+      );
+      await checkSlot(
+        watch: watch,
+        rawPath: watch.backImagePath,
+        slotName: 'back.jpg',
+        slotIndex: 1,
+        watchSlots: watchSlots,
+      );
+      await checkSlot(
+        watch: watch,
+        rawPath: watch.lumeImagePath,
+        slotName: 'lume.jpg',
+        slotIndex: 2,
+        watchSlots: watchSlots,
+      );
+
+      if (watchSlots.isNotEmpty) {
+        pendingWatchDownloads.add((watch: watch, slots: watchSlots));
+        pendingDownloadCount += watchSlots.length;
+      }
+    }
+
+    final int baseImagesSynced =
+        Get.isRegistered<SyncController>() ? SyncController.to.imageSynced.value : 0;
+
     if (pendingDownloadCount == 0) {
       if (Get.isRegistered<SyncController>()) {
-        SyncController.to.imageTotal.value = 1;
-        SyncController.to.imageSynced.value = 1;
+        if (SyncController.to.imageTotal.value == 0) {
+          SyncController.to.imageTotal.value = 1;
+          SyncController.to.imageSynced.value = 1;
+        } else {
+          SyncController.to.imageTotal.value =
+              max(SyncController.to.imageTotal.value, baseImagesSynced);
+        }
+        SyncController.to.recalculateEta(force: true);
       }
       return true;
     }
 
     if (Get.isRegistered<SyncController>()) {
-      SyncController.to.imageTotal.value = pendingDownloadCount;
-      SyncController.to.imageSynced.value = 0;
+      SyncController.to.imageTotal.value = baseImagesSynced + pendingDownloadCount;
+      SyncController.to.recalculateEta(force: true);
     }
 
     int downloaded = 0;
@@ -1029,13 +1393,9 @@ class SyncService {
 
     Future<bool> downloadSlot({
       required Watches watch,
-      required String? relativePath,
+      required String relativePath,
       required String slotName,
     }) async {
-      if (relativePath == null || relativePath.trim().isEmpty) {
-        return false;
-      }
-
       final normalizedPath = _normalizeRelativePath(relativePath);
       final retryKey = '${watch.id}/$slotName';
       final localFile = File("${directory.path}$normalizedPath");
@@ -1078,7 +1438,8 @@ class SyncService {
           );
           downloaded++;
           if (Get.isRegistered<SyncController>()) {
-            SyncController.to.imageSynced.value = downloaded;
+            SyncController.to.imageSynced.value = baseImagesSynced + downloaded;
+            SyncController.to.recalculateEta();
           }
           return true;
         } catch (e) {
@@ -1096,7 +1457,8 @@ class SyncService {
             );
             downloaded++;
             if (Get.isRegistered<SyncController>()) {
-              SyncController.to.imageSynced.value = downloaded;
+              SyncController.to.imageSynced.value = baseImagesSynced + downloaded;
+              SyncController.to.recalculateEta();
             }
             return false;
           }
@@ -1111,7 +1473,8 @@ class SyncService {
             hasTransientError = true;
             downloaded++;
             if (Get.isRegistered<SyncController>()) {
-              SyncController.to.imageSynced.value = downloaded;
+              SyncController.to.imageSynced.value = baseImagesSynced + downloaded;
+              SyncController.to.recalculateEta();
             }
             return false;
           }
@@ -1120,41 +1483,52 @@ class SyncService {
       return false;
     }
 
-    for (var watch in box.values) {
-      if (watch.id == null || watch.isDeleted == true) continue;
+    for (final entry in pendingWatchDownloads) {
+      final watch = entry.watch;
+      final slots = entry.slots;
+      final Stopwatch batchSw = Stopwatch()..start();
+
+      final results = await Future.wait(
+        slots.map((slot) async {
+          final ok = await downloadSlot(
+            watch: watch,
+            relativePath: slot.relativePath,
+            slotName: slot.slotName,
+          );
+          return (slotIndex: slot.slotIndex, success: ok);
+        }),
+      );
+
+      batchSw.stop();
+      if (Get.isRegistered<SyncController>()) {
+        SyncController.to.recordImageBatch(
+          count: slots.length,
+          elapsed: batchSw.elapsed,
+        );
+      }
 
       bool watchModified = false;
-
-      if (await downloadSlot(
-        watch: watch,
-        relativePath: watch.frontImagePath,
-        slotName: 'front.jpg',
-      )) {
-        if (watch.frontImageSynced != true) {
-          watch.frontImageSynced = true;
-          watchModified = true;
-        }
-      }
-
-      if (await downloadSlot(
-        watch: watch,
-        relativePath: watch.backImagePath,
-        slotName: 'back.jpg',
-      )) {
-        if (watch.backImageSynced != true) {
-          watch.backImageSynced = true;
-          watchModified = true;
-        }
-      }
-
-      if (await downloadSlot(
-        watch: watch,
-        relativePath: watch.lumeImagePath,
-        slotName: 'lume.jpg',
-      )) {
-        if (watch.lumeImageSynced != true) {
-          watch.lumeImageSynced = true;
-          watchModified = true;
+      for (final res in results) {
+        if (!res.success) continue;
+        switch (res.slotIndex) {
+          case 0:
+            if (watch.frontImageSynced != true) {
+              watch.frontImageSynced = true;
+              watchModified = true;
+            }
+            break;
+          case 1:
+            if (watch.backImageSynced != true) {
+              watch.backImageSynced = true;
+              watchModified = true;
+            }
+            break;
+          case 2:
+            if (watch.lumeImageSynced != true) {
+              watch.lumeImageSynced = true;
+              watchModified = true;
+            }
+            break;
         }
       }
 

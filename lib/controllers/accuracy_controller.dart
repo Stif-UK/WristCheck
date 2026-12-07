@@ -14,6 +14,7 @@ class AccuracyController extends GetxController{
   //final dataLastFirst = true.obs;
   final lastMeasurement = Rxn<Measurement>();
   final valueRecorded = false.obs;
+  final isSaving = false.obs;
   final selectedOffset = 0.obs;
 
 
@@ -71,6 +72,10 @@ class AccuracyController extends GetxController{
 
   updateValueRecorded(bool recorded){
     valueRecorded(recorded);
+  }
+
+  updateIsSaving(bool saving){
+    isSaving(saving);
   }
 
   updateSelectedOffset(int offset){

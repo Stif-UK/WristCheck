@@ -3189,4 +3189,62 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Synchronisation cloud initiale';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Vos montres, mesures de précision et images sont en cours de téléchargement depuis le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Vos montres, mesures de précision et images sont en cours d\'envoi vers le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Vos montres, mesures de précision et images sont en cours de synchronisation avec le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Veuillez garder WristTrack ouvert et connecté à Internet jusqu\'à la fin de la synchronisation.';
+
+  @override
+  String get firstSyncGotItButton => 'Compris';
+
+  @override
+  String get firstSyncBannerTitle => 'Première synchronisation en cours';
+
+  @override
+  String get syncBannerTitle => 'Synchronisation de la collection';
+
+  @override
+  String get syncBannerKeepOpen => 'Gardez l\'application ouverte et en ligne';
+
+  @override
+  String get syncOverallProgress => 'Progression globale';
+
+  @override
+  String get syncEtaEstimating => 'Estimation du temps restant...';
+
+  @override
+  String get syncEtaAlmostDone => 'Presque terminé...';
+
+  @override
+  String get syncEtaLessThan15s => 'Moins de 15 secondes restantes';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return '~$seconds s restantes';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return '~$minutes min restantes';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return '~$hours h $minutes min restantes';
+  }
 }

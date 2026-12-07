@@ -5650,6 +5650,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get aiCreditsInfoGotItButton;
+
+  /// No description provided for @firstSyncAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial Cloud Sync'**
+  String get firstSyncAlertTitle;
+
+  /// No description provided for @firstSyncAlertBodyDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.'**
+  String get firstSyncAlertBodyDownload;
+
+  /// No description provided for @firstSyncAlertBodyUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.'**
+  String get firstSyncAlertBodyUpload;
+
+  /// No description provided for @firstSyncAlertBodyGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Your watch records, accuracy measurements, and watch images are now syncing with the cloud. Depending on the size of your collection, this first sync can take a few minutes.'**
+  String get firstSyncAlertBodyGeneral;
+
+  /// No description provided for @firstSyncKeepOpenTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Please keep WristTrack open and connected to the internet until syncing completes.'**
+  String get firstSyncKeepOpenTip;
+
+  /// No description provided for @firstSyncGotItButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get firstSyncGotItButton;
+
+  /// No description provided for @firstSyncBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First sync in progress'**
+  String get firstSyncBannerTitle;
+
+  /// No description provided for @syncBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing collection'**
+  String get syncBannerTitle;
+
+  /// No description provided for @syncBannerKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep app open & online'**
+  String get syncBannerKeepOpen;
+
+  /// No description provided for @syncOverallProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall Progress'**
+  String get syncOverallProgress;
+
+  /// No description provided for @syncEtaEstimating.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimating time remaining...'**
+  String get syncEtaEstimating;
+
+  /// No description provided for @syncEtaAlmostDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost done...'**
+  String get syncEtaAlmostDone;
+
+  /// No description provided for @syncEtaLessThan15s.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 15 seconds remaining'**
+  String get syncEtaLessThan15s;
+
+  /// No description provided for @syncEtaSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'~{seconds} sec remaining'**
+  String syncEtaSeconds(int seconds);
+
+  /// No description provided for @syncEtaMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes} min remaining'**
+  String syncEtaMinutes(int minutes);
+
+  /// No description provided for @syncEtaHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'~{hours}h {minutes}m remaining'**
+  String syncEtaHoursMinutes(int hours, int minutes);
 }
 
 class _AppLocalizationsDelegate

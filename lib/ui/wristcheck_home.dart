@@ -29,6 +29,8 @@ import 'package:wristcheck/ui/widgets/wrist_track_bottom_nav_bar.dart';
 import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/services/ai_watch_lookup_service.dart';
 import 'package:wristcheck/sync/sync_service.dart';
+import 'package:wristcheck/ui/widgets/first_sync_dialog.dart';
+import 'package:wristcheck/ui/widgets/sync_status_banner.dart';
 import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/util/startup_checks_util.dart';
 
@@ -140,6 +142,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
   final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   File? _avatarFile;
   bool _isOpeningAddWatch = false;
+  Worker? _firstSyncAlertWorker;
 
   //int _currentIndex = 0;
   final List<Widget> _children =[
@@ -160,7 +163,25 @@ class _WristCheckHomeState extends State<WristCheckHome> {
     //Ensures the UI is ready before showing dialogs/bottomsheets
     WidgetsBinding.instance.addPostFrameCallback((_) {
       StartupChecksUtil.runStartupChecks(context);
+      if (mounted) {
+        FirstSyncDialogHelper.maybeShowFirstSyncDialog(context);
+      }
     });
+
+    if (Get.isRegistered<SyncController>()) {
+      _firstSyncAlertWorker = ever<bool>(
+        SyncController.to.shouldShowFirstSyncAlert,
+        (bool shouldShow) {
+          if (shouldShow && mounted && ModalRoute.of(context)?.isCurrent == true) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                FirstSyncDialogHelper.maybeShowFirstSyncDialog(context);
+              }
+            });
+          }
+        },
+      );
+    }
     
     _loadAvatar();
 
@@ -242,6 +263,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
 
     final Widget pageContent = Column(
       children: [
+        const SyncStatusBanner(),
         //Only show static NBA here when not on collection screen (handled in Watchbox) and not on clock screen
         Obx(() => widget.wristCheckController.homePageIndex.value != 0 &&
                 widget.wristCheckController.homePageIndex.value != 3
@@ -396,6 +418,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
 
   @override
   void dispose() {
+    _firstSyncAlertWorker?.dispose();
     super.dispose();
   }
 

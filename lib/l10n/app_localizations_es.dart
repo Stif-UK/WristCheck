@@ -3177,4 +3177,62 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Sincronización inicial en la nube';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Tus registros de relojes, mediciones de precisión e imágenes se están descargando desde la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Tus registros de relojes, mediciones de precisión e imágenes se están subiendo a la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Tus registros de relojes, mediciones de precisión e imágenes se están sincronizando con la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Mantén WristTrack abierto y conectado a internet hasta que finalice la sincronización.';
+
+  @override
+  String get firstSyncGotItButton => 'Entendido';
+
+  @override
+  String get firstSyncBannerTitle => 'Primera sincronización en curso';
+
+  @override
+  String get syncBannerTitle => 'Sincronizando colección';
+
+  @override
+  String get syncBannerKeepOpen => 'Mantén la app abierta y en línea';
+
+  @override
+  String get syncOverallProgress => 'Progreso general';
+
+  @override
+  String get syncEtaEstimating => 'Calculando tiempo restante...';
+
+  @override
+  String get syncEtaAlmostDone => 'Casi listo...';
+
+  @override
+  String get syncEtaLessThan15s => 'Menos de 15 segundos restantes';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return '~$seconds s restantes';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return '~$minutes min restantes';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return '~$hours h $minutes m restantes';
+  }
 }

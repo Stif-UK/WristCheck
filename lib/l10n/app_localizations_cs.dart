@@ -3182,4 +3182,62 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Počáteční cloudová synchronizace';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní stahují z cloudu. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní nahrávají do cloudu. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní synchronizují s cloudem. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Nechte prosím aplikaci WristTrack otevřenou a připojenou k internetu, dokud se synchronizace nedokončí.';
+
+  @override
+  String get firstSyncGotItButton => 'Rozumím';
+
+  @override
+  String get firstSyncBannerTitle => 'Probíhá první synchronizace';
+
+  @override
+  String get syncBannerTitle => 'Synchronizace sbírky';
+
+  @override
+  String get syncBannerKeepOpen => 'Nechte aplikaci otevřenou a online';
+
+  @override
+  String get syncOverallProgress => 'Celkový průběh';
+
+  @override
+  String get syncEtaEstimating => 'Odhad zbývajícího času...';
+
+  @override
+  String get syncEtaAlmostDone => 'Téměř hotovo...';
+
+  @override
+  String get syncEtaLessThan15s => 'Zbývá méně než 15 sekund';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return 'Zbývá ~$seconds s';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return 'Zbývá ~$minutes min';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return 'Zbývá ~$hours h $minutes m';
+  }
 }

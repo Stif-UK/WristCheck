@@ -3161,4 +3161,62 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Sincronizzazione cloud iniziale';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'I dati dei tuoi orologi, le misurazioni di precisione e le immagini vengono ora scaricati dal cloud. A seconda delle dimensioni della tua collezione, questa prima sincronizzazione può richiedere alcuni minuti.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'I dati dei tuoi orologi, le misurazioni di precisione e le immagini vengono ora caricati sul cloud. A seconda delle dimensioni della tua collezione, questa prima sincronizzazione può richiedere alcuni minuti.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'I dati dei tuoi orologi, le misurazioni di precisione e le immagini vengono ora sincronizzati con il cloud. A seconda delle dimensioni della tua collezione, questa prima sincronizzazione può richiedere alcuni minuti.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Tieni WristTrack aperto e connesso a Internet fino al completamento della sincronizzazione.';
+
+  @override
+  String get firstSyncGotItButton => 'Ho capito';
+
+  @override
+  String get firstSyncBannerTitle => 'Prima sincronizzazione in corso';
+
+  @override
+  String get syncBannerTitle => 'Sincronizzazione collezione';
+
+  @override
+  String get syncBannerKeepOpen => 'Tieni l\'app aperta e online';
+
+  @override
+  String get syncOverallProgress => 'Progresso complessivo';
+
+  @override
+  String get syncEtaEstimating => 'Stima del tempo rimanente...';
+
+  @override
+  String get syncEtaAlmostDone => 'Quasi finito...';
+
+  @override
+  String get syncEtaLessThan15s => 'Meno di 15 secondi rimanenti';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return '~$seconds sec rimanenti';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return '~$minutes min rimanenti';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return '~${hours}h ${minutes}m rimanenti';
+  }
 }

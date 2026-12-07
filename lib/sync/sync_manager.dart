@@ -18,12 +18,17 @@ class SyncManager {
       final session = data.session;
       final isFullUser = session != null && !session.user.isAnonymous;
       final userId = isFullUser ? session.user.id : null;
+      final bool isFreshSignIn = data.event == AuthChangeEvent.signedIn;
 
       if (userId != null) {
         if (_currentSyncedUserId != userId) {
+          if (_currentSyncedUserId != null) {
+            debugPrint('SyncManager: Account switched ($_currentSyncedUserId -> $userId). Resetting sync session state.');
+            SyncService.resetSessionState();
+          }
           _currentSyncedUserId = userId;
-          debugPrint('SyncManager: User session active ($userId). Starting conflict check & realtime.');
-          _startSyncAndRealtime(userId);
+          debugPrint('SyncManager: User session active ($userId, freshSignIn: $isFreshSignIn). Starting conflict check & realtime.');
+          _startSyncAndRealtime(userId, isFreshSignIn: isFreshSignIn);
         } else {
           debugPrint('SyncManager: Session already active for user $userId. Skipping duplicate sync trigger.');
         }
@@ -31,6 +36,7 @@ class SyncManager {
         if (_currentSyncedUserId != null) {
           _currentSyncedUserId = null;
           debugPrint('SyncManager: User logged out or anonymous. Stopping sync & realtime.');
+          SyncService.resetSessionState();
           _stopSyncAndRealtime();
         }
       }
@@ -38,9 +44,9 @@ class SyncManager {
   }
 
   /// Start initial conflict check and subscribe to Supabase Realtime
-  static void _startSyncAndRealtime(String userId) async {
+  static void _startSyncAndRealtime(String userId, {bool isFreshSignIn = false}) async {
     // 1. Check for potential duplicate conflicts on sign-in before regular sync
-    unawaited(SyncService.checkForConflictsAndSync());
+    unawaited(SyncService.checkForConflictsAndSync(isFreshSignIn: isFreshSignIn));
 
     // 2. Setup Supabase Realtime listener for cross-device updates
     await _realtimeChannel?.unsubscribe();

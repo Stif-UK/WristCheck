@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wristcheck/services/sntp_service.dart';
@@ -36,10 +38,12 @@ class Accuracy extends StatefulWidget {
 }
 
 class _AccuracyState extends State<Accuracy> {
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  FirebaseAnalytics? get _analytics =>
+      Firebase.apps.isNotEmpty ? FirebaseAnalytics.instance : null;
 
   BannerAd? banner;
   bool purchaseStatus = WristCheckPreferences.getAppPurchasedStatus() ?? false;
+  Future<void>? _ntpSyncFuture;
 
   @override
   void didChangeDependencies() {
@@ -48,6 +52,7 @@ class _AccuracyState extends State<Accuracy> {
     {
       final adState = Provider.of<AdState>(context);
       adState.initialization.then((status) {
+        if (!mounted) return;
         setState(() {
           banner = BannerAd(
               adUnitId: WristCheckConfig.prodBuild == false? adState.getTestAds : AdUnits.accuracyAdUnitID,
@@ -63,13 +68,39 @@ class _AccuracyState extends State<Accuracy> {
 
   @override
   void initState() {
-    analytics.setAnalyticsCollectionEnabled(true);
-    initPlatformState();
+    _analytics?.setAnalyticsCollectionEnabled(true);
+    _initializeWatchState();
+    _ntpSyncFuture = initPlatformState();
     super.initState();
     //After the page is loaded, check and show the help overlay if first use
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _showHelpOverlayOnFirstUse();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant Accuracy oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentWatch.key != widget.currentWatch.key) {
+      _initializeWatchState();
+    }
+  }
+
+  void _initializeWatchState() {
+    //Reset transient record/saving state so previous sessions don't leave the button stuck on "Saved!"
+    widget.accuracyController.updateValueRecorded(false);
+    widget.accuracyController.updateIsSaving(false);
+
+    //Set the value of watch time to 1 minute ahead (ignore seconds)
+    var now = WristCheckConfig.getNow();
+    var nowPlus = now.add(const Duration(minutes: 1));
+    widget.accuracyController.updateWatchDateTime(DateTime(
+        nowPlus.year, nowPlus.month, nowPlus.day, nowPlus.hour,
+        nowPlus.minute));
+
+    _refreshData();
+    //If there are no records for the watch, set baseline to true; otherwise default to false
+    widget.accuracyController.updateBaseline(widget.accuracyController.data.isEmpty);
   }
 
   // Platform messages are asynchronous, so we initialize in an async method.
@@ -81,37 +112,19 @@ class _AccuracyState extends State<Accuracy> {
     }
 
     // Platform messages may fail, so we use a try/catch PlatformException.
-    SntpService.sync();
     try {
-      //Try to get the date and capture sync timestamp
-      DateTime? _currentNTPDateTime = await SntpService.getNtpDateTime;
-      widget.accuracyController.updateSyncTimestamp(_currentNTPDateTime);
-    } on PlatformException {}
-
-    // If the widget was removed from the tree while the asynchronous platform
-    // message was in flight, we want to discard the reply rather than calling
-    // setState to update our non-existent appearance.
-    if (!mounted) return;
-
+      final bool synced = await SntpService.sync();
+      if (!mounted) return;
+      widget.accuracyController.updateSyncTimestamp(synced ? SntpService.now : null);
+    } on PlatformException {
+      if (!mounted) return;
+      widget.accuracyController.updateSyncTimestamp(null);
+    }
   }
   @override
   Widget build(BuildContext context) {
-    analytics.logScreenView(screenName: "accuracy");
+    _analytics?.logScreenView(screenName: "accuracy");
     final l = AppLocalizations.of(context);
-    //Initialise the page
-    //Set the value of watch time to 1 minute ahead (ignore seconds)
-    var now = WristCheckConfig.getNow();
-    var nowPlus = now.add(Duration(minutes: 1));
-    widget.accuracyController.updateWatchDateTime(DateTime(
-        nowPlus.year, nowPlus.month, nowPlus.day, nowPlus.hour,
-        nowPlus.minute));
-    //and initialise the record list in the controller
-    widget.accuracyController.updateData(
-        Boxes.getMeasurementsForWatch(widget.currentWatch).toList());
-    //If there are no records for the watch, set baseline to true
-    if(widget.accuracyController.data.isEmpty) widget.accuracyController.updateBaseline(true);
-    //Initiate the value of the last baseline
-    widget.accuracyController.updateLastBaseline(MeasurementMethods.getLastBaseLineForWatch(widget.currentWatch));
 
     //Selectable values for the time offset
     final List<int> _chipValues = [00, 15, 30, 45];
@@ -236,23 +249,32 @@ class _AccuracyState extends State<Accuracy> {
                     Expanded(
                       flex: 2,
                         child: const SizedBox(width: 20,)),
-                    Obx(()=> ElevatedButton(
+                    Obx(() {
+                      final bool isSaving = widget.accuracyController.isSaving.value;
+                      final bool valueRecorded = widget.accuracyController.valueRecorded.value;
+                      return ElevatedButton(
+                        onPressed: (isSaving || valueRecorded)
+                            ? null
+                            : () async {
+                                await _handleRecordPressed();
+                              },
                         child: Padding(
                           padding: const EdgeInsets.all(8.0),
-                          child: Text(widget.accuracyController.valueRecorded.value? l.saved : l.record, style: TextStyle(
-                            fontSize: Theme.of(context).textTheme.headlineSmall?.fontSize,
-                          ),),
+                          child: isSaving
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(
+                                  valueRecorded ? l.saved : l.record,
+                                  style: TextStyle(
+                                    fontSize: Theme.of(context).textTheme.headlineSmall?.fontSize,
+                                  ),
+                                ),
                         ),
-                        onPressed: () {
-                          if(!widget.accuracyController.valueRecorded.value) {
-                              _addMeasurement(
-                                  widget.accuracyController.selectedOffset.value);
-                              widget.accuracyController.updateValueRecorded(true);
-                            }
-                          null;
-                          }
-                      ),
-                    ),
+                      );
+                    }),
                     Expanded(
                       flex: 2,
                       child: Padding(
@@ -260,7 +282,9 @@ class _AccuracyState extends State<Accuracy> {
                         child: IconButton(
                           icon: FaIcon(FontAwesomeIcons.arrowsRotate,
                           ), onPressed: () {
-                            widget.accuracyController.updateValueRecorded(false);
+                            if (!widget.accuracyController.isSaving.value) {
+                              widget.accuracyController.updateValueRecorded(false);
+                            }
                         },
                         ),
                       ),
@@ -302,6 +326,29 @@ class _AccuracyState extends State<Accuracy> {
                             padding: EdgeInsets.symmetric(horizontal: 20),
                             child: FaIcon(FontAwesomeIcons.trash, color: Colors.white),
                           ),
+                          confirmDismiss: (direction) async {
+                            final formattedTime = WristCheckFormatter.getFormattedDateAndTime(
+                              widget.accuracyController.data[index].watchTime,
+                            );
+                            return await showDialog<bool>(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                title: Text(l.archiveDeleteDialogConfirmTitle),
+                                content: Text(l.archiveDeleteDialogConfirmText(formattedTime)),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                                    child: Text(l.cancel),
+                                  ),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                                    child: Text(l.delete),
+                                  ),
+                                ],
+                              ),
+                            ) ?? false;
+                          },
                           onDismissed: (direction) async {
                             var result = await MeasurementMethods.deleteRecord(widget.accuracyController.data[index].key);
                             if(result) _refreshData();
@@ -330,9 +377,11 @@ class _AccuracyState extends State<Accuracy> {
   refreshData() calls the controller and updates the stored version of the measurement database for the watch
    */
   void _refreshData() {
-    //Refresh data list
+    //Refresh data list (excluding pending soft-deletes)
     widget.accuracyController.updateData(
-        Boxes.getMeasurementsForWatch(widget.currentWatch).toList());
+        Boxes.getMeasurementsForWatch(widget.currentWatch)
+            .where((record) => record.isDeleted != true)
+            .toList());
     //Refresh last baseline value
     widget.accuracyController.updateLastBaseline(
         MeasurementMethods.getLastBaseLineForWatch(widget.currentWatch));
@@ -342,41 +391,64 @@ class _AccuracyState extends State<Accuracy> {
     );
   }
 
+  Future<void> _handleRecordPressed() async {
+    if (widget.accuracyController.valueRecorded.value ||
+        widget.accuracyController.isSaving.value) {
+      return;
+    }
+    widget.accuracyController.updateIsSaving(true);
+    try {
+      await _addMeasurement(widget.accuracyController.selectedOffset.value);
+      widget.accuracyController.updateValueRecorded(true);
+    } finally {
+      widget.accuracyController.updateIsSaving(false);
+    }
+  }
+
   Future<void> _addMeasurement(int offset) async {
-    await analytics.logEvent(name: "accuracy_tracked");
+    unawaited(
+      _analytics?.logEvent(name: "accuracy_tracked").catchError((_) {}) ??
+          Future<void>.value(),
+    );
     double? rate;
-    bool calculateRate = true;
-    int index;
 
     //Add the seconds offset
     DateTime record = widget.accuracyController.watchDateTime.value.add(Duration(seconds: offset));
 
-
     //1. Get the last baseline value - if no baseline, this MUST be treated as a baseline and no calculation
     //should be completed.
     Measurement? baseline = MeasurementMethods.getLastBaseLineForWatch(widget.currentWatch);
-    if(baseline == null) {
+    final bool isBaseline = baseline == null || widget.accuracyController.baseLine.value;
+    if (baseline == null) {
       widget.accuracyController.updateBaseline(true);
     }
-    //Set calculate rate to false if this record is a baseline
-    if(widget.accuracyController.baseLine.value) calculateRate = false;
+    final bool calculateRate = !isBaseline;
 
-    //2. Get the atomic time from the server, or default to system time if not synced
+    //2. Get the atomic time from the server (waiting briefly if initial NTP sync is still in flight),
+    //or default to system time if not synced
+    if (!WristCheckConfig.enableTimeOverride && !SntpService.isSynced) {
+      await _ntpSyncFuture?.timeout(const Duration(seconds: 3), onTimeout: () {});
+    }
     DateTime timestamp = WristCheckConfig.enableTimeOverride
         ? WristCheckConfig.getNow()
-        : (await SntpService.getNtpDateTime ?? DateTime.now());
+        : SntpService.now;
 
-    //3. Save the record (at this point rate is zero)
-    index = await MeasurementMethods.addMeasurement(widget.currentWatch.key,
-        widget.accuracyController.baseLine.value,
-        timestamp,
-        record,
-        rate);
+    //3. Save the record (at this point rate is null)
+    final int index = await MeasurementMethods.addMeasurement(
+      widget.currentWatch.key,
+      isBaseline,
+      timestamp,
+      record,
+      rate,
+    );
 
     //4. If this is not a baseline calculate the rate
-    if(calculateRate) {
-      rate = AccuracyHelper.calculateRate(baseline!, MeasurementMethods.getMeasurementByIndex(index)!);
-      MeasurementMethods.addRateToRecord(index, rate);
+    if (calculateRate && timestamp.isAfter(baseline.atomicTime)) {
+      final savedRecord = MeasurementMethods.getMeasurementByIndex(index);
+      if (savedRecord != null) {
+        rate = AccuracyHelper.calculateRate(baseline, savedRecord);
+        await MeasurementMethods.addRateToRecord(index, rate);
+      }
     }
     _refreshData();
     //Once a measurement is made, set baseline to false ready for the next measurement

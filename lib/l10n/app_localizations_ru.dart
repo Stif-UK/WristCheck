@@ -3201,4 +3201,62 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get firstSyncAlertTitle => 'Первичная облачная синхронизация';
+
+  @override
+  String get firstSyncAlertBodyDownload =>
+      'Ваши записи о часах, замеры точности и изображения загружаются из облака. В зависимости от размера коллекции первая синхронизация может занять несколько минут.';
+
+  @override
+  String get firstSyncAlertBodyUpload =>
+      'Ваши записи о часах, замеры точности и изображения выгружаются в облако. В зависимости от размера коллекции первая синхронизация может занять несколько минут.';
+
+  @override
+  String get firstSyncAlertBodyGeneral =>
+      'Ваши записи о часах, замеры точности и изображения синхронизируются с облаком. В зависимости от размера коллекции первая синхронизация может занять несколько минут.';
+
+  @override
+  String get firstSyncKeepOpenTip =>
+      'Пожалуйста, не закрывайте WristTrack и оставайтесь в сети до завершения синхронизации.';
+
+  @override
+  String get firstSyncGotItButton => 'Понятно';
+
+  @override
+  String get firstSyncBannerTitle => 'Идёт первая синхронизация';
+
+  @override
+  String get syncBannerTitle => 'Синхронизация коллекции';
+
+  @override
+  String get syncBannerKeepOpen => 'Держите приложение открытым и онлайн';
+
+  @override
+  String get syncOverallProgress => 'Общий прогресс';
+
+  @override
+  String get syncEtaEstimating => 'Оценка оставшегося времени...';
+
+  @override
+  String get syncEtaAlmostDone => 'Почти готово...';
+
+  @override
+  String get syncEtaLessThan15s => 'Осталось менее 15 секунд';
+
+  @override
+  String syncEtaSeconds(int seconds) {
+    return 'Осталось ~$seconds сек';
+  }
+
+  @override
+  String syncEtaMinutes(int minutes) {
+    return 'Осталось ~$minutes мин';
+  }
+
+  @override
+  String syncEtaHoursMinutes(int hours, int minutes) {
+    return 'Осталось ~$hours ч $minutes мин';
+  }
 }

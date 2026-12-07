@@ -85,4 +85,38 @@ void main() {
     expect(find.text('timeSec'), findsOneWidget);
     expect(find.text('timeDate'), findsOneWidget);
   });
+
+  testWidgets('DeveloperStats Database tab shows Regenerate Cloud UUIDs warning dialog', (tester) async {
+    await tester.pumpWidget(
+      const GetMaterialApp(
+        home: DeveloperStats(
+          initialTabIndex: 2,
+          wristRewindEnabledOverride: false,
+          wristRewindNotificationEnabledOverride: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final tile = find.text('Regenerate Cloud UUIDs (Clone Backup)');
+    expect(tile, findsOneWidget);
+    expect(
+      find.textContaining('Warning: Mints brand-new UUIDs'),
+      findsOneWidget,
+    );
+
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Regenerate Cloud UUIDs?'), findsOneWidget);
+    expect(
+      find.textContaining('Do NOT run this on a live account'),
+      findsOneWidget,
+    );
+    expect(find.text('Regenerate UUIDs'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Regenerate Cloud UUIDs?'), findsNothing);
+  });
 }
