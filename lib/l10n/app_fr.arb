@@ -1147,5 +1147,21 @@
   "columnChart": "Diagramme en colonnes",
   "lineChart": "Graphique en courbes",
   "splineAreaChart": "Graphique en aires lissées",
-  "yearDecadeOnlyChartHint": "Regroupement par année ou décennie uniquement (utilise l'histogramme sinon)"
+  "yearDecadeOnlyChartHint": "Regroupement par année ou décennie uniquement (utilise l'histogramme sinon)",
+  "firstSyncAlertTitle": "Synchronisation cloud initiale",
+  "firstSyncAlertBodyDownload": "Vos montres, mesures de précision et images sont en cours de téléchargement depuis le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.",
+  "firstSyncAlertBodyUpload": "Vos montres, mesures de précision et images sont en cours d'envoi vers le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.",
+  "firstSyncAlertBodyGeneral": "Vos montres, mesures de précision et images sont en cours de synchronisation avec le cloud. Selon la taille de votre collection, cette première synchronisation peut prendre quelques minutes.",
+  "firstSyncKeepOpenTip": "Veuillez garder WristTrack ouvert et connecté à Internet jusqu'à la fin de la synchronisation.",
+  "firstSyncGotItButton": "Compris",
+  "firstSyncBannerTitle": "Première synchronisation en cours",
+  "syncBannerTitle": "Synchronisation de la collection",
+  "syncBannerKeepOpen": "Gardez l'application ouverte et en ligne",
+  "syncOverallProgress": "Progression globale",
+  "syncEtaEstimating": "Estimation du temps restant...",
+  "syncEtaAlmostDone": "Presque terminé...",
+  "syncEtaLessThan15s": "Moins de 15 secondes restantes",
+  "syncEtaSeconds": "~{seconds} s restantes",
+  "syncEtaMinutes": "~{minutes} min restantes",
+  "syncEtaHoursMinutes": "~{hours} h {minutes} min restantes"
 }

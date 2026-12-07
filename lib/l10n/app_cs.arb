@@ -1148,5 +1148,21 @@
   "columnChart": "Svislý sloupcový graf",
   "lineChart": "Čárový graf",
   "splineAreaChart": "Vyhlazený plošný graf",
-  "yearDecadeOnlyChartHint": "Pouze seskupení podle roku nebo dekády (jinak použije sloupcový graf)"
+  "yearDecadeOnlyChartHint": "Pouze seskupení podle roku nebo dekády (jinak použije sloupcový graf)",
+  "firstSyncAlertTitle": "Počáteční cloudová synchronizace",
+  "firstSyncAlertBodyDownload": "Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní stahují z cloudu. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.",
+  "firstSyncAlertBodyUpload": "Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní nahrávají do cloudu. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.",
+  "firstSyncAlertBodyGeneral": "Vaše záznamy hodinek, měření přesnosti a obrázky hodinek se nyní synchronizují s cloudem. V závislosti na velikosti vaší sbírky může tato první synchronizace trvat několik minut.",
+  "firstSyncKeepOpenTip": "Nechte prosím aplikaci WristTrack otevřenou a připojenou k internetu, dokud se synchronizace nedokončí.",
+  "firstSyncGotItButton": "Rozumím",
+  "firstSyncBannerTitle": "Probíhá první synchronizace",
+  "syncBannerTitle": "Synchronizace sbírky",
+  "syncBannerKeepOpen": "Nechte aplikaci otevřenou a online",
+  "syncOverallProgress": "Celkový průběh",
+  "syncEtaEstimating": "Odhad zbývajícího času...",
+  "syncEtaAlmostDone": "Téměř hotovo...",
+  "syncEtaLessThan15s": "Zbývá méně než 15 sekund",
+  "syncEtaSeconds": "Zbývá ~{seconds} s",
+  "syncEtaMinutes": "Zbývá ~{minutes} min",
+  "syncEtaHoursMinutes": "Zbývá ~{hours} h {minutes} m"
 }

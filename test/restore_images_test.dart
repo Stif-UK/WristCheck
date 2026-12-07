@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:path/path.dart' as p;
@@ -272,5 +273,143 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Image Restore Complete'), findsOneWidget);
     expect(find.text('View rejected files'), findsOneWidget);
+  });
+
+  test('restoreWatchImagesFromDirectory stages content:// SAF URIs, records SAF download errors, and cleans up staging dir', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.stifdev.wristcheck/saf');
+
+    final box = Hive.box<Watches>('WatchBox');
+    final omega = makeWatch(
+      id: 'w-omega-saf',
+      manufacturer: 'Omega',
+      model: 'Seamaster',
+      frontImagePath: '',
+      backImagePath: '',
+      lumeImagePath: '',
+    );
+    final omegaKey = await box.add(omega);
+
+    final stagingDir = Directory(p.join(tempDir.path, 'saf_staging_mock'));
+    await stagingDir.create(recursive: true);
+    await File(p.join(stagingDir.path, 'OmegaSeamaster_front.jpg'))
+        .writeAsBytes([10, 20, 30]);
+    await File(p.join(stagingDir.path, 'OmegaSeamaster_front_thumb.png'))
+        .writeAsBytes([]);
+
+    const safUri =
+        'content://com.google.android.apps.docs.storage/tree/acc%3D3%3Bdoc%3Dencoded%3Dabc';
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+      if (call.method == 'stageSafDirectory') {
+        expect(call.arguments, {'uri': safUri});
+        return {
+          'stagingDir': stagingDir.path,
+          'downloadErrors': [
+            {
+              'fileName': 'OmegaSeamaster_back.jpg',
+              'reason': 'Failed to read file from selected folder: network offline',
+            },
+          ],
+        };
+      }
+      return null;
+    });
+
+    try {
+      final result = await BackupRestoreMethods.restoreWatchImagesFromDirectory(
+        safUri,
+        appDocsDirOverride: appDocsDir,
+        triggerSync: false,
+      );
+
+      expect(result.sourceDirectoryPath, safUri);
+      expect(result.totalFilesScanned, 3);
+      expect(result.restoredCount, 1);
+      expect(result.rejectedCount, 2);
+      expect(stagingDir.existsSync(), isFalse);
+
+      final updatedOmega = box.get(omegaKey)!;
+      expect(updatedOmega.frontImagePath, '/img/OmegaSeamaster_front.jpg');
+      expect(
+        File('${appDocsDir.path}${updatedOmega.frontImagePath}').existsSync(),
+        isTrue,
+      );
+
+      final rejectedMap = {
+        for (final item in result.rejectedFiles) item.fileName: item.reason,
+      };
+      expect(
+        rejectedMap['OmegaSeamaster_front_thumb.png'],
+        'Thumbnail file skipped',
+      );
+      expect(
+        rejectedMap['OmegaSeamaster_back.jpg'],
+        'Failed to read file from selected folder: network offline',
+      );
+    } finally {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  test('restoreWatchImagesFromDirectory stages iOS file:// security-scoped URIs and cleans up staging dir', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('com.stifdev.wristcheck/saf');
+
+    final box = Hive.box<Watches>('WatchBox');
+    final rolex = makeWatch(
+      id: 'w-rolex-ios',
+      manufacturer: 'Rolex',
+      model: 'Submariner',
+      frontImagePath: '',
+      backImagePath: '',
+      lumeImagePath: '',
+    );
+    final rolexKey = await box.add(rolex);
+
+    final stagingDir = Directory(p.join(tempDir.path, 'ios_staging_mock'));
+    await stagingDir.create(recursive: true);
+    await File(p.join(stagingDir.path, 'RolexSubmariner_front.jpg'))
+        .writeAsBytes([1, 2, 3]);
+
+    const iosFileUri = 'file:///private/var/mobile/Library/Mobile%20Documents/com~apple~CloudDocs/WatchBackup/';
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+      if (call.method == 'stageSafDirectory') {
+        expect(call.arguments, {'uri': iosFileUri});
+        return {
+          'stagingDir': stagingDir.path,
+          'downloadErrors': <Map<String, String>>[],
+        };
+      }
+      return null;
+    });
+
+    try {
+      final result = await BackupRestoreMethods.restoreWatchImagesFromDirectory(
+        iosFileUri,
+        appDocsDirOverride: appDocsDir,
+        triggerSync: false,
+      );
+
+      expect(result.sourceDirectoryPath, iosFileUri);
+      expect(result.totalFilesScanned, 1);
+      expect(result.restoredCount, 1);
+      expect(result.rejectedCount, 0);
+      expect(stagingDir.existsSync(), isFalse);
+
+      final updatedRolex = box.get(rolexKey)!;
+      expect(updatedRolex.frontImagePath, '/img/RolexSubmariner_front.jpg');
+      expect(
+        File('${appDocsDir.path}${updatedRolex.frontImagePath}').existsSync(),
+        isTrue,
+      );
+    } finally {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    }
   });
 }

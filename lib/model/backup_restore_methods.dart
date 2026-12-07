@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/copy/dialogs.dart';
@@ -50,6 +52,8 @@ class ImageRestoreResult {
 
 class BackupRestoreMethods {
   static bool isPickingFile = false;
+  static const MethodChannel _safChannel =
+      MethodChannel('com.stifdev.wristcheck/saf');
 
   static Future<String?> pickBackupLocation() async {
     String? selectedDirectory = await FilePicker.getDirectoryPath();
@@ -171,11 +175,54 @@ class BackupRestoreMethods {
   static Future<String?> pickImageRestoreDirectory() async {
     isPickingFile = true;
     try {
-      return await BiometricLockWrapper.suppressLockDuring(
-        () => FilePicker.getDirectoryPath(),
-      );
+      return await BiometricLockWrapper.suppressLockDuring(() async {
+        if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+          return await _safChannel.invokeMethod<String>('pickDirectoryUri');
+        }
+        return await FilePicker.getDirectoryPath();
+      });
     } finally {
       isPickingFile = false;
+    }
+  }
+
+  static Future<({String stagingDirPath, List<RejectedImageRestoreItem> downloadErrors})>
+      _stageSafDirectory(String treeUri) async {
+    try {
+      final Map<dynamic, dynamic>? response =
+          await _safChannel.invokeMapMethod<dynamic, dynamic>(
+        'stageSafDirectory',
+        {'uri': treeUri},
+      );
+      final String? stagingDirPath = response?['stagingDir'] as String?;
+      if (stagingDirPath == null || stagingDirPath.trim().isEmpty) {
+        throw FileSystemException(
+          'Selected directory could not be read',
+          treeUri,
+        );
+      }
+
+      final List<RejectedImageRestoreItem> errors = [];
+      final rawErrors = response?['downloadErrors'];
+      if (rawErrors is List) {
+        for (final item in rawErrors) {
+          if (item is Map) {
+            final fileName = item['fileName']?.toString() ?? 'Unknown file';
+            final reason =
+                item['reason']?.toString() ?? 'Failed to read file';
+            errors.add(
+              RejectedImageRestoreItem(fileName: fileName, reason: reason),
+            );
+          }
+        }
+      }
+
+      return (stagingDirPath: stagingDirPath, downloadErrors: errors);
+    } on PlatformException catch (e) {
+      throw FileSystemException(
+        e.message ?? 'Failed to read selected directory',
+        treeUri,
+      );
     }
   }
 
@@ -184,30 +231,46 @@ class BackupRestoreMethods {
     Directory? appDocsDirOverride,
     bool triggerSync = true,
   }) async {
-    final Directory sourceDir = Directory(sourceDirectoryPath);
-    if (!await sourceDir.exists()) {
-      throw FileSystemException(
-        'Selected directory does not exist',
-        sourceDirectoryPath,
-      );
+    String effectiveDirectoryPath = sourceDirectoryPath;
+    Directory? stagingDirectory;
+    final List<RejectedImageRestoreItem> preStagingRejectedFiles = [];
+
+    if (sourceDirectoryPath.startsWith('content://') ||
+        sourceDirectoryPath.startsWith('file://')) {
+      final staged = await _stageSafDirectory(sourceDirectoryPath);
+      effectiveDirectoryPath = staged.stagingDirPath;
+      stagingDirectory = Directory(staged.stagingDirPath);
+      preStagingRejectedFiles.addAll(staged.downloadErrors);
     }
 
-    final Directory appDocsDir =
-        appDocsDirOverride ?? await getApplicationDocumentsDirectory();
+    try {
+      final Directory sourceDir = Directory(effectiveDirectoryPath);
+      if (!await sourceDir.exists()) {
+        throw FileSystemException(
+          'Selected directory does not exist',
+          sourceDirectoryPath,
+        );
+      }
 
-    final List<File> allFiles = (await sourceDir.list().toList())
-        .whereType<File>()
-        .where((f) => !p.basename(f.path).startsWith('.'))
-        .toList()
-      ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+      final Directory appDocsDir =
+          appDocsDirOverride ?? await getApplicationDocumentsDirectory();
 
-    final RegExp thumbSuffix = RegExp(r'_thumb\.png$', caseSensitive: false);
-    final RegExp imageExt = RegExp(r'\.(jpg|jpeg|png)$', caseSensitive: false);
-    final RegExp slotSuffix =
-        RegExp(r'^(.*)_(front|back|lume)$', caseSensitive: false);
+      final List<File> allFiles = (await sourceDir.list().toList())
+          .whereType<File>()
+          .where((f) => !p.basename(f.path).startsWith('.'))
+          .toList()
+        ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
 
-    final List<File> candidateImages = [];
-    final List<RejectedImageRestoreItem> rejectedFiles = [];
+      final RegExp thumbSuffix = RegExp(r'_thumb\.png$', caseSensitive: false);
+      final RegExp imageExt =
+          RegExp(r'\.(jpg|jpeg|png)$', caseSensitive: false);
+      final RegExp slotSuffix =
+          RegExp(r'^(.*)_(front|back|lume)$', caseSensitive: false);
+
+      final List<File> candidateImages = [];
+      final List<RejectedImageRestoreItem> rejectedFiles = [
+        ...preStagingRejectedFiles,
+      ];
 
     for (final file in allFiles) {
       final fileName = p.basename(file.path);
@@ -509,15 +572,24 @@ class BackupRestoreMethods {
       unawaited(SyncService.syncData(manualSync: true));
     }
 
-    return ImageRestoreResult(
-      sourceDirectoryPath: sourceDirectoryPath,
-      totalFilesScanned: allFiles.length,
-      matchedByPathCount: matchedByPathCount,
-      matchedByFilenameCount: matchedByFilenameCount,
-      watchesUpdatedCount: modifiedWatches.length,
-      rejectedFiles: rejectedFiles,
-      databaseWasEmpty: watches.isEmpty,
-    );
+      return ImageRestoreResult(
+        sourceDirectoryPath: sourceDirectoryPath,
+        totalFilesScanned: allFiles.length + preStagingRejectedFiles.length,
+        matchedByPathCount: matchedByPathCount,
+        matchedByFilenameCount: matchedByFilenameCount,
+        watchesUpdatedCount: modifiedWatches.length,
+        rejectedFiles: rejectedFiles,
+        databaseWasEmpty: watches.isEmpty,
+      );
+    } finally {
+      if (stagingDirectory != null) {
+        try {
+          if (await stagingDirectory.exists()) {
+            await stagingDirectory.delete(recursive: true);
+          }
+        } catch (_) {}
+      }
+    }
   }
 
   static Future<ShareResult?> imageBackup() async {

@@ -1148,5 +1148,21 @@
   "columnChart": "Säulendiagramm",
   "lineChart": "Liniendiagramm",
   "splineAreaChart": "Spline-Flächendiagramm",
-  "yearDecadeOnlyChartHint": "Nur für Jahr- oder Jahrzehnt-Gruppierung (sonst Balkendiagramm)"
+  "yearDecadeOnlyChartHint": "Nur für Jahr- oder Jahrzehnt-Gruppierung (sonst Balkendiagramm)",
+  "firstSyncAlertTitle": "Erste Cloud-Synchronisierung",
+  "firstSyncAlertBodyDownload": "Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt aus der Cloud heruntergeladen. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.",
+  "firstSyncAlertBodyUpload": "Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt in die Cloud hochgeladen. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.",
+  "firstSyncAlertBodyGeneral": "Ihre Uhrendatensätze, Ganggenauigkeitsmessungen und Uhrenbilder werden jetzt mit der Cloud synchronisiert. Je nach Größe Ihrer Sammlung kann diese erste Synchronisierung einige Minuten dauern.",
+  "firstSyncKeepOpenTip": "Bitte lassen Sie WristTrack geöffnet und mit dem Internet verbunden, bis die Synchronisierung abgeschlossen ist.",
+  "firstSyncGotItButton": "Verstanden",
+  "firstSyncBannerTitle": "Erste Synchronisierung läuft",
+  "syncBannerTitle": "Sammlung wird synchronisiert",
+  "syncBannerKeepOpen": "App geöffnet & online lassen",
+  "syncOverallProgress": "Gesamtfortschritt",
+  "syncEtaEstimating": "Verbleibende Zeit wird geschätzt...",
+  "syncEtaAlmostDone": "Fast fertig...",
+  "syncEtaLessThan15s": "Weniger als 15 Sekunden verbleibend",
+  "syncEtaSeconds": "~{seconds} Sek. verbleibend",
+  "syncEtaMinutes": "~{minutes} Min. verbleibend",
+  "syncEtaHoursMinutes": "~{hours} Std. {minutes} Min. verbleibend"
 }

@@ -967,5 +967,21 @@
   "restoringWatchImages": "Przywracanie zdjęć zegarków...",
   "restoreImagesCompleteTitle": "Przywracanie zdjęć zakończone",
   "restoreImagesFailedTitle": "Nie udało się przywrócić zdjęć",
-  "restoreImagesNoWatchesWarning": "Nie znaleziono żadnych zegarków w lokalnej bazie danych. Najpierw przywróć bazę danych, aby można było dopasować zdjęcia do zegarków."
+  "restoreImagesNoWatchesWarning": "Nie znaleziono żadnych zegarków w lokalnej bazie danych. Najpierw przywróć bazę danych, aby można było dopasować zdjęcia do zegarków.",
+  "firstSyncAlertTitle": "Pierwsza synchronizacja z chmurą",
+  "firstSyncAlertBodyDownload": "Twoje zegarki, pomiary dokładności i zdjęcia zegarków są teraz pobierane z chmury. W zależności od wielkości kolekcji pierwsza synchronizacja może potrwać kilka minut.",
+  "firstSyncAlertBodyUpload": "Twoje zegarki, pomiary dokładności i zdjęcia zegarków są teraz przesyłane do chmury. W zależności od wielkości kolekcji pierwsza synchronizacja może potrwać kilka minut.",
+  "firstSyncAlertBodyGeneral": "Twoje zegarki, pomiary dokładności i zdjęcia zegarków są teraz synchronizowane z chmurą. W zależności od wielkości kolekcji pierwsza synchronizacja może potrwać kilka minut.",
+  "firstSyncKeepOpenTip": "Pozostaw aplikację WristTrack otwartą i połączoną z internetem do czasu zakończenia synchronizacji.",
+  "firstSyncGotItButton": "Rozumiem",
+  "firstSyncBannerTitle": "Trwa pierwsza synchronizacja",
+  "syncBannerTitle": "Synchronizowanie kolekcji",
+  "syncBannerKeepOpen": "Zostaw aplikację otwartą i online",
+  "syncOverallProgress": "Ogólny postęp",
+  "syncEtaEstimating": "Szacowanie pozostałego czasu...",
+  "syncEtaAlmostDone": "Prawie gotowe...",
+  "syncEtaLessThan15s": "Pozostało mniej niż 15 sekund",
+  "syncEtaSeconds": "Pozostało ~{seconds} s",
+  "syncEtaMinutes": "Pozostało ~{minutes} min",
+  "syncEtaHoursMinutes": "Pozostało ~{hours} godz. {minutes} min"
 }

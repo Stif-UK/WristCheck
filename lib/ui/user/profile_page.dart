@@ -14,6 +14,7 @@ import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/sync/sync_service.dart';
+import 'package:wristcheck/ui/widgets/first_sync_dialog.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -26,12 +27,40 @@ class _ProfilePageState extends State<ProfilePage> {
   final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   bool _isLoading = false;
   File? _localAvatar;
+  Worker? _firstSyncAlertWorker;
 
   @override
   void initState() {
     super.initState();
     analytics.logScreenView(screenName: "profile_page");
     _loadAvatar();
+
+    if (Get.isRegistered<SyncController>()) {
+      _firstSyncAlertWorker = ever<bool>(
+        SyncController.to.shouldShowFirstSyncAlert,
+        (bool shouldShow) {
+          if (shouldShow && mounted) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                FirstSyncDialogHelper.maybeShowFirstSyncDialog(context);
+              }
+            });
+          }
+        },
+      );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        FirstSyncDialogHelper.maybeShowFirstSyncDialog(context);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _firstSyncAlertWorker?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAvatar() async {
@@ -518,39 +547,106 @@ class _ProfilePageState extends State<ProfilePage> {
                   }
                   return const SizedBox.shrink();
                 }),
-                Obx(() => SyncController.to.status.value == SyncStatusState.inProgress
-                    ? Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                Obx(() {
+                  if (SyncController.to.status.value != SyncStatusState.inProgress) {
+                    return const SizedBox.shrink();
+                  }
+                  final double overall = SyncController.to.overallProgress;
+                  final int percent = (overall * 100).round().clamp(0, 100);
+                  final String etaText = SyncController.to.formatEtaText(l);
+
+                  return Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (SyncController.to.isFirstSync.value) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.wifi_rounded,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    l.firstSyncKeepOpenTip,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildSyncPhaseRow(
-                              context,
-                              title: l.watchRecords,
-                              progress: SyncController.to.watchProgress,
-                              countText: "${SyncController.to.watchSynced.value}/${SyncController.to.watchTotal.value}",
-                              isComplete: SyncController.to.isWatchComplete,
+                            Text(
+                              l.syncOverallProgress,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                             ),
-                            const SizedBox(height: 12),
-                            _buildSyncPhaseRow(
-                              context,
-                              title: l.accuracyRecords,
-                              progress: SyncController.to.accuracyProgress,
-                              countText: "${SyncController.to.accuracySynced.value}/${SyncController.to.accuracyTotal.value}",
-                              isComplete: SyncController.to.isAccuracyComplete,
-                            ),
-                            const SizedBox(height: 12),
-                            _buildSyncPhaseRow(
-                              context,
-                              title: l.watchImages,
-                              progress: SyncController.to.imageProgress,
-                              countText: "${SyncController.to.imageSynced.value}/${SyncController.to.imageTotal.value}",
-                              isComplete: SyncController.to.isImageComplete,
+                            Text(
+                              overall > 0 ? '$percent% • $etaText' : etaText,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
                             ),
                           ],
                         ),
-                      )
-                    : const SizedBox.shrink()),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: overall > 0 ? overall : null,
+                            minHeight: 6,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSyncPhaseRow(
+                          context,
+                          title: l.watchRecords,
+                          progress: SyncController.to.watchProgress,
+                          countText:
+                              "${SyncController.to.watchSynced.value}/${SyncController.to.watchTotal.value}",
+                          isComplete: SyncController.to.isWatchComplete,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildSyncPhaseRow(
+                          context,
+                          title: l.accuracyRecords,
+                          progress: SyncController.to.accuracyProgress,
+                          countText:
+                              "${SyncController.to.accuracySynced.value}/${SyncController.to.accuracyTotal.value}",
+                          isComplete: SyncController.to.isAccuracyComplete,
+                        ),
+                        const SizedBox(height: 12),
+                        _buildSyncPhaseRow(
+                          context,
+                          title: l.watchImages,
+                          progress: SyncController.to.imageProgress,
+                          countText:
+                              "${SyncController.to.imageSynced.value}/${SyncController.to.imageTotal.value}",
+                          isComplete: SyncController.to.isImageComplete,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: ElevatedButton.icon(

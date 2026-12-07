@@ -967,5 +967,21 @@
   "restoringWatchImages": "Restaurando imagens dos relógios...",
   "restoreImagesCompleteTitle": "Restauração de Imagens Concluída",
   "restoreImagesFailedTitle": "Falha na Restauração de Imagens",
-  "restoreImagesNoWatchesWarning": "Nenhum relógio foi encontrado no banco de dados local. Restaure seu banco de dados primeiro para que as imagens possam ser associadas aos seus relógios."
+  "restoreImagesNoWatchesWarning": "Nenhum relógio foi encontrado no banco de dados local. Restaure seu banco de dados primeiro para que as imagens possam ser associadas aos seus relógios.",
+  "firstSyncAlertTitle": "Sincronização Inicial na Nuvem",
+  "firstSyncAlertBodyDownload": "Os seus registos de relógios, medições de precisão e imagens estão agora a ser transferidos da nuvem. Dependendo do tamanho da sua coleção, esta primeira sincronização pode demorar alguns minutos.",
+  "firstSyncAlertBodyUpload": "Os seus registos de relógios, medições de precisão e imagens estão agora a ser enviados para a nuvem. Dependendo do tamanho da sua coleção, esta primeira sincronização pode demorar alguns minutos.",
+  "firstSyncAlertBodyGeneral": "Os seus registos de relógios, medições de precisão e imagens estão agora a ser sincronizados com a nuvem. Dependendo do tamanho da sua coleção, esta primeira sincronização pode demorar alguns minutos.",
+  "firstSyncKeepOpenTip": "Mantenha o WristTrack aberto e ligado à internet até a sincronização terminar.",
+  "firstSyncGotItButton": "Entendi",
+  "firstSyncBannerTitle": "Primeira sincronização em curso",
+  "syncBannerTitle": "A sincronizar coleção",
+  "syncBannerKeepOpen": "Mantenha a app aberta e online",
+  "syncOverallProgress": "Progresso Geral",
+  "syncEtaEstimating": "A estimar tempo restante...",
+  "syncEtaAlmostDone": "Quase concluído...",
+  "syncEtaLessThan15s": "Menos de 15 segundos restantes",
+  "syncEtaSeconds": "~{seconds} seg restantes",
+  "syncEtaMinutes": "~{minutes} min restantes",
+  "syncEtaHoursMinutes": "~{hours}h {minutes}m restantes"
 }

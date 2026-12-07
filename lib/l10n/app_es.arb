@@ -1143,5 +1143,21 @@
   "columnChart": "Gráfico de Columnas",
   "lineChart": "Gráfico de Líneas",
   "splineAreaChart": "Gráfico de Área Suavizada",
-  "yearDecadeOnlyChartHint": "Solo para agrupación por año o década (de lo contrario usa gráfico de barras)"
+  "yearDecadeOnlyChartHint": "Solo para agrupación por año o década (de lo contrario usa gráfico de barras)",
+  "firstSyncAlertTitle": "Sincronización inicial en la nube",
+  "firstSyncAlertBodyDownload": "Tus registros de relojes, mediciones de precisión e imágenes se están descargando desde la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.",
+  "firstSyncAlertBodyUpload": "Tus registros de relojes, mediciones de precisión e imágenes se están subiendo a la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.",
+  "firstSyncAlertBodyGeneral": "Tus registros de relojes, mediciones de precisión e imágenes se están sincronizando con la nube. Según el tamaño de tu colección, esta primera sincronización puede tardar unos minutos.",
+  "firstSyncKeepOpenTip": "Mantén WristTrack abierto y conectado a internet hasta que finalice la sincronización.",
+  "firstSyncGotItButton": "Entendido",
+  "firstSyncBannerTitle": "Primera sincronización en curso",
+  "syncBannerTitle": "Sincronizando colección",
+  "syncBannerKeepOpen": "Mantén la app abierta y en línea",
+  "syncOverallProgress": "Progreso general",
+  "syncEtaEstimating": "Calculando tiempo restante...",
+  "syncEtaAlmostDone": "Casi listo...",
+  "syncEtaLessThan15s": "Menos de 15 segundos restantes",
+  "syncEtaSeconds": "~{seconds} s restantes",
+  "syncEtaMinutes": "~{minutes} min restantes",
+  "syncEtaHoursMinutes": "~{hours} h {minutes} m restantes"
 }

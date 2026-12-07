@@ -1218,5 +1218,46 @@
   "restoringWatchImages": "Restoring watch images...",
   "restoreImagesCompleteTitle": "Image Restore Complete",
   "restoreImagesFailedTitle": "Image Restore Failed",
-  "restoreImagesNoWatchesWarning": "No watches were found in the local database. Restore your database first so images can be matched to your watches."
+  "restoreImagesNoWatchesWarning": "No watches were found in the local database. Restore your database first so images can be matched to your watches.",
+
+  "firstSyncAlertTitle": "Initial Cloud Sync",
+  "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
+  "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
+  "firstSyncAlertBodyGeneral": "Your watch records, accuracy measurements, and watch images are now syncing with the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
+  "firstSyncKeepOpenTip": "Please keep WristTrack open and connected to the internet until syncing completes.",
+  "firstSyncGotItButton": "Got it",
+  "firstSyncBannerTitle": "First sync in progress",
+  "syncBannerTitle": "Syncing collection",
+  "syncBannerKeepOpen": "Keep app open & online",
+  "syncOverallProgress": "Overall Progress",
+  "syncEtaEstimating": "Estimating time remaining...",
+  "syncEtaAlmostDone": "Almost done...",
+  "syncEtaLessThan15s": "Less than 15 seconds remaining",
+  "syncEtaSeconds": "~{seconds} sec remaining",
+  "@syncEtaSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "syncEtaMinutes": "~{minutes} min remaining",
+  "@syncEtaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "syncEtaHoursMinutes": "~{hours}h {minutes}m remaining",
+  "@syncEtaHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  }
 }
