@@ -16,6 +16,7 @@ import 'package:wristcheck/ui/developer/raw_data_view.dart';
 import 'package:wristcheck/ui/onboarding.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/wristtrack_global_banner.dart';
 import 'package:wristcheck/ui/wrist_recap/animated_recap_preview_page.dart';
+import 'package:wristcheck/util/cloud_migration_util.dart';
 import 'package:wristcheck/util/images_util.dart';
 import 'package:wristcheck/util/wristcheck_formatter.dart';
 
@@ -410,6 +411,15 @@ class _DeveloperStatsState extends State<DeveloperStats> {
           onTap: _confirmAndRelinkOrphanedImages,
         ),
         const Divider(thickness: 2,),
+        ListTile(
+          leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+          title: const Text("Regenerate Cloud UUIDs (Clone Backup)"),
+          subtitle: const Text(
+            "Warning: Mints brand-new UUIDs for all local watches & accuracy records and marks everything (including images) dirty for full re-upload. Only use when loading a backup into a separate test/cloud account to avoid UUID/RLS collisions—never run on an already-synced live account unless you intend to duplicate cloud records.",
+          ),
+          onTap: _confirmAndRegenerateCloudUuids,
+        ),
+        const Divider(thickness: 2,),
       ],
     );
   }
@@ -499,6 +509,94 @@ class _DeveloperStatsState extends State<DeveloperStats> {
         }
       },
     );
+  }
+
+  Future<void> _confirmAndRegenerateCloudUuids() async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            SizedBox(width: 10),
+            Expanded(child: Text("Regenerate Cloud UUIDs?")),
+          ],
+        ),
+        content: const SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "This developer tool assigns brand-new UUIDs to every local watch and accuracy record (while preserving watch-to-measurement links) and marks all watches, non-empty image slots, and measurements dirty for upload.",
+              ),
+              SizedBox(height: 12),
+              Text(
+                "Warning:\n"
+                "• Do NOT run this on a live account that is already synced—re-minting IDs decouples local records from their existing cloud rows and will create duplicates on the next sync.\n"
+                "• Only use this when cloning a backup (such as a production watchbox.hive) into a separate test or cloud account to prevent Postgres UUID/RLS (42501) collisions.\n"
+                "• All watch images will also be queued for re-upload.",
+                style: TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.orange.shade800,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text("Regenerate UUIDs"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    Get.dialog(
+      const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      barrierDismissible: false,
+    );
+
+    try {
+      final result = await CloudMigrationUtil.regenerateAllCloudUuids();
+      if (Get.isDialogOpen ?? false) Get.back();
+
+      final String orphanLine = result.orphanedMeasurementsUpdated > 0
+          ? "\nUnlinked measurements updated: ${result.orphanedMeasurementsUpdated}"
+          : "";
+
+      await Get.defaultDialog(
+        title: "UUID Regeneration Complete",
+        middleText:
+            "Assigned new UUIDs and marked dirty for upload:\n\n"
+            "• Watches: ${result.watchesUpdated}\n"
+            "• Accuracy measurements: ${result.measurementsUpdated}$orphanLine\n\n"
+            "If you are currently signed in, sync has been queued. Otherwise, records will upload on your next sign-in.",
+        textConfirm: "OK",
+        confirmTextColor: Colors.white,
+        onConfirm: () => Get.back(),
+      );
+    } catch (e) {
+      if (Get.isDialogOpen ?? false) Get.back();
+      await Get.defaultDialog(
+        title: "UUID Regeneration Failed",
+        middleText: e.toString(),
+        textConfirm: "OK",
+        confirmTextColor: Colors.white,
+        onConfirm: () => Get.back(),
+      );
+    }
   }
 
   Widget _buildNotificationsTab(WristCheckController wristCheckController) {

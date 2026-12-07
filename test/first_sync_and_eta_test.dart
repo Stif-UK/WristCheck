@@ -6,6 +6,7 @@ import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/sync/sync_eta_estimator.dart';
+import 'package:wristcheck/sync/sync_service.dart';
 import 'package:wristcheck/ui/widgets/first_sync_dialog.dart';
 import 'package:wristcheck/ui/widgets/sync_status_banner.dart';
 
@@ -272,6 +273,91 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Initial Cloud Sync'), findsNothing);
+    });
+
+    testWidgets(
+        'FirstSyncDialogHelper defers dialog while another route is on top and shows after pop',
+        (tester) async {
+      final controller = Get.put(SyncController());
+      late BuildContext underlyingContext;
+
+      await tester.pumpWidget(
+        buildTestApp(
+          Scaffold(
+            body: Builder(
+              builder: (context) {
+                underlyingContext = context;
+                return const Text('Profile Base');
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Push a secondary route (like SignupPage) on top of the base route
+      Navigator.of(underlyingContext).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Signup Screen')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Signup Screen'), findsOneWidget);
+
+      // Trigger alert while Signup Screen is on top
+      controller.triggerFirstSyncAlert(FirstSyncDirection.download);
+      FirstSyncDialogHelper.maybeShowFirstSyncDialog(underlyingContext);
+      await tester.pump();
+
+      // Dialog must NOT appear on top of Signup Screen
+      expect(find.text('Initial Cloud Sync'), findsNothing);
+      expect(controller.shouldShowFirstSyncAlert.value, isTrue);
+
+      // Pop Signup Screen -> underlying route becomes current
+      Navigator.of(underlyingContext).pop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Profile Base'), findsOneWidget);
+      expect(find.text('Initial Cloud Sync'), findsOneWidget);
+      expect(controller.shouldShowFirstSyncAlert.value, isFalse);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('SyncService.resetSessionState', () {
+    test('clears incremental cursors and resets SyncController state for sign-out', () {
+      final controller = Get.put(SyncController());
+      controller.beginSyncSession(
+        isFirstSync: true,
+        isManualSync: true,
+        direction: FirstSyncDirection.upload,
+      );
+      controller.triggerFirstSyncAlert(FirstSyncDirection.upload);
+      controller.setStatus(SyncStatusState.upToDate);
+      controller.errorMessage.value = 'old error';
+
+      SyncService.lastLocalWriteTime = DateTime.utc(2026, 6, 1);
+      SyncService.lastWatchSyncTime = DateTime.utc(2026, 6, 1);
+      SyncService.lastMeasurementSyncTime = DateTime.utc(2026, 6, 1);
+      SyncService.supersededPathsForTest['w1/front.jpg'] = '/img/old.jpg';
+
+      SyncService.resetSessionState();
+
+      expect(SyncService.lastLocalWriteTime, isNull);
+      expect(SyncService.lastWatchSyncTime, isNull);
+      expect(SyncService.lastMeasurementSyncTime, isNull);
+      expect(SyncService.supersededPathsForTest, isEmpty);
+
+      expect(controller.status.value, SyncStatusState.waitingForConnection);
+      expect(controller.lastSyncTime.value, isNull);
+      expect(controller.errorMessage.value, '');
+      expect(controller.isFirstSync.value, isFalse);
+      expect(controller.isManualSync.value, isFalse);
+      expect(controller.shouldShowFirstSyncAlert.value, isFalse);
     });
   });
 }

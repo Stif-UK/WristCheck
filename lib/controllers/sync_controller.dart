@@ -156,6 +156,27 @@ class SyncController extends GetxController {
     }
   }
 
+  void resetForSignOut() {
+    status.value = SyncStatusState.waitingForConnection;
+    lastSyncTime.value = null;
+    errorMessage.value = '';
+    isFirstSync.value = false;
+    isManualSync.value = false;
+    shouldShowFirstSyncAlert.value = false;
+    isHomeBannerDismissed.value = false;
+    firstSyncDirection.value = FirstSyncDirection.unknown;
+    _etaEstimator.reset();
+    _lastEtaUiUpdate = null;
+    estimatedSecondsRemaining.value = -1;
+    currentPhase.value = 'none';
+    watchTotal.value = 0;
+    watchSynced.value = 0;
+    accuracyTotal.value = 0;
+    accuracySynced.value = 0;
+    imageTotal.value = 0;
+    imageSynced.value = 0;
+  }
+
   double get watchProgress {
     if (watchTotal.value == 0) {
       return status.value == SyncStatusState.inProgress ? 0.0 : 1.0;

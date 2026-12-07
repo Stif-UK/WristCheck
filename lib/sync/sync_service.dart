@@ -98,6 +98,147 @@ class SyncService {
     }
   }
 
+  /// Clears incremental pull cursors and retry state without altering UI status.
+  static void clearIncrementalSyncCursors() {
+    lastLocalWriteTime = null;
+    lastWatchSyncTime = null;
+    lastMeasurementSyncTime = null;
+    _downloadRetryStates.clear();
+    _supersededPathsToCleanup.clear();
+  }
+
+  /// Resets per-session sync state when signing out or switching accounts.
+  static void resetSessionState() {
+    clearIncrementalSyncCursors();
+    _syncRequestedAgain = false;
+    _manualSyncRequested = false;
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.resetForSignOut();
+    }
+  }
+
+  /// Marks local non-deleted watches (and their measurements) dirty so they are pushed
+  /// when syncing against a remote account that does not yet contain them (e.g. an empty
+  /// cloud account or after switching accounts).
+  @visibleForTesting
+  static Future<int> markLocalCollectionDirtyForUpload({
+    Set<String>? excludeWatchIds,
+  }) async {
+    final watchBox = Boxes.getWatches();
+    int updatedWatches = 0;
+    final Set<String> targetWatchIds = {};
+    final Set<dynamic> targetWatchKeys = {};
+
+    for (final watch in watchBox.values) {
+      if (watch.isDeleted == true) continue;
+      if (excludeWatchIds != null &&
+          watch.id != null &&
+          excludeWatchIds.contains(watch.id)) {
+        continue;
+      }
+
+      bool changed = false;
+      if (watch.id == null || watch.id!.trim().isEmpty) {
+        watch.id = const Uuid().v4();
+        changed = true;
+      }
+      if (watch.updatedAt == null || !Watches.isValidSyncDate(watch.updatedAt!)) {
+        watch.updatedAt = DateTime.now().toUtc();
+        changed = true;
+      }
+      if (watch.isDeleted == null) {
+        watch.isDeleted = false;
+        changed = true;
+      }
+      if (watch.isDirty != true) {
+        watch.isDirty = true;
+        changed = true;
+      }
+
+      final bool desiredFrontSynced =
+          watch.frontImagePath == null || watch.frontImagePath!.trim().isEmpty;
+      final bool desiredBackSynced =
+          watch.backImagePath == null || watch.backImagePath!.trim().isEmpty;
+      final bool desiredLumeSynced =
+          watch.lumeImagePath == null || watch.lumeImagePath!.trim().isEmpty;
+
+      if (watch.frontImageSynced != desiredFrontSynced) {
+        watch.frontImageSynced = desiredFrontSynced;
+        changed = true;
+      }
+      if (watch.backImageSynced != desiredBackSynced) {
+        watch.backImageSynced = desiredBackSynced;
+        changed = true;
+      }
+      if (watch.lumeImageSynced != desiredLumeSynced) {
+        watch.lumeImageSynced = desiredLumeSynced;
+        changed = true;
+      }
+
+      targetWatchIds.add(watch.id!);
+      if (watch.key != null) {
+        targetWatchKeys.add(watch.key);
+      }
+
+      if (changed) {
+        if (watch.isInBox) {
+          await watch.save();
+        }
+        updatedWatches++;
+      }
+    }
+
+    if (Hive.isBoxOpen('AccuracyBox')) {
+      final measurementBox = Boxes.getMeasurements();
+      final Map<dynamic, String> watchIdByKey = {
+        for (final w in watchBox.values)
+          if (w.key != null && w.id != null) w.key: w.id!,
+      };
+
+      for (final measurement in measurementBox.values) {
+        if (measurement.isDeleted == true) continue;
+
+        final String? resolvedWatchId =
+            (measurement.watchId != null && measurement.watchId!.trim().isNotEmpty)
+                ? measurement.watchId
+                : watchIdByKey[measurement.watchKey];
+
+        final bool belongsToTargetWatch =
+            (resolvedWatchId != null && targetWatchIds.contains(resolvedWatchId)) ||
+                targetWatchKeys.contains(measurement.watchKey);
+        if (!belongsToTargetWatch) continue;
+
+        bool changed = false;
+        if (measurement.id == null || measurement.id!.trim().isEmpty) {
+          measurement.id = const Uuid().v4();
+          changed = true;
+        }
+        if (resolvedWatchId != null && measurement.watchId != resolvedWatchId) {
+          measurement.watchId = resolvedWatchId;
+          changed = true;
+        }
+        if (measurement.updatedAt == null) {
+          measurement.updatedAt = DateTime.now().toUtc();
+          changed = true;
+        }
+        if (measurement.isDeleted == null) {
+          measurement.isDeleted = false;
+          changed = true;
+        }
+        if (measurement.isDirty != true) {
+          measurement.isDirty = true;
+          changed = true;
+        }
+
+        if (changed && measurement.isInBox) {
+          await measurement.save();
+        }
+      }
+    }
+
+    return updatedWatches;
+  }
+
   /// Entry point for syncing that first warns if cloud data exists, giving option to prioritize cloud or merge
   static Future<void> checkForConflictsAndSync({
     bool manualSync = false,
@@ -142,6 +283,7 @@ class SyncService {
       }
 
       if (remoteData.isEmpty) {
+        await markLocalCollectionDirtyForUpload();
         maybeTriggerFirstSyncAlert(FirstSyncDirection.upload);
         await syncData(
           preFetchedWatches: [],
@@ -260,6 +402,9 @@ class SyncService {
                 await item.localWatch.save();
               }
             }
+            await markLocalCollectionDirtyForUpload(
+              excludeWatchIds: remoteIds.whereType<String>().toSet(),
+            );
             if (shouldTriggerFirstSyncAlert && Get.isRegistered<SyncController>()) {
               SyncController.to.triggerFirstSyncAlert(FirstSyncDirection.bidirectional);
             }
@@ -272,6 +417,9 @@ class SyncService {
         barrierDismissible: false,
       );
     } else {
+      await markLocalCollectionDirtyForUpload(
+        excludeWatchIds: remoteIds.whereType<String>().toSet(),
+      );
       if (shouldTriggerFirstSyncAlert && Get.isRegistered<SyncController>()) {
         SyncController.to.triggerFirstSyncAlert(FirstSyncDirection.bidirectional);
       }

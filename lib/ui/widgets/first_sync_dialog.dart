@@ -10,12 +10,27 @@ import 'package:wristcheck/model/wristcheck_preferences.dart';
 class FirstSyncDialogHelper {
   static bool isDialogOpen = false;
 
-  static void maybeShowFirstSyncDialog(BuildContext context) {
+  static void maybeShowFirstSyncDialog(
+    BuildContext context, {
+    int attempt = 0,
+  }) {
     if (!context.mounted || isDialogOpen) return;
     if (!Get.isRegistered<SyncController>()) return;
 
     final syncController = SyncController.to;
     if (!syncController.shouldShowFirstSyncAlert.value) return;
+
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      if (attempt < 20) {
+        Future.delayed(const Duration(milliseconds: 150), () {
+          if (context.mounted) {
+            maybeShowFirstSyncDialog(context, attempt: attempt + 1);
+          }
+        });
+      }
+      return;
+    }
 
     final direction = syncController.firstSyncDirection.value;
     syncController.acknowledgeFirstSyncAlert();

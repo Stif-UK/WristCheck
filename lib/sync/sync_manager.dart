@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/sync/sync_service.dart';
 
 class SyncManager {
@@ -23,6 +21,10 @@ class SyncManager {
 
       if (userId != null) {
         if (_currentSyncedUserId != userId) {
+          if (_currentSyncedUserId != null) {
+            debugPrint('SyncManager: Account switched ($_currentSyncedUserId -> $userId). Resetting sync session state.');
+            SyncService.resetSessionState();
+          }
           _currentSyncedUserId = userId;
           debugPrint('SyncManager: User session active ($userId, freshSignIn: $isFreshSignIn). Starting conflict check & realtime.');
           _startSyncAndRealtime(userId, isFreshSignIn: isFreshSignIn);
@@ -33,10 +35,7 @@ class SyncManager {
         if (_currentSyncedUserId != null) {
           _currentSyncedUserId = null;
           debugPrint('SyncManager: User logged out. Stopping sync & realtime.');
-          if (Get.isRegistered<SyncController>()) {
-            SyncController.to.acknowledgeFirstSyncAlert();
-            SyncController.to.isFirstSync.value = false;
-          }
+          SyncService.resetSessionState();
           _stopSyncAndRealtime();
         }
       }

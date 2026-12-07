@@ -139,6 +139,10 @@ class BackupRestoreMethods {
         // 4. Run migration to assign UUIDs and mark all restored watches and measurements as dirty
         CloudMigrationUtil.migrateExistingWatches(forceDirty: true);
         AccuracyMigrationUtil.migrateExistingMeasurements();
+        await Boxes.getWatches().flush();
+        if (Hive.isBoxOpen("AccuracyBox")) {
+          await Boxes.getMeasurements().flush();
+        }
 
         // 5. Trigger database sync to push restored collection to Supabase
         unawaited(SyncService.syncData(manualSync: true));

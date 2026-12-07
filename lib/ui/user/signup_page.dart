@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wristcheck/auth/auth_service.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/ui/user/auth_gate.dart';
@@ -21,17 +23,33 @@ class _SignupPageState extends State<SignupPage> {
   final TextEditingController _passwordVerifyController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  StreamSubscription<AuthState>? _authStateSubscription;
   bool _isLoading = false;
   bool _obscurePasswords = true;
+  bool _hasPopped = false;
 
   @override
   void initState() {
     super.initState();
     analytics.logScreenView(screenName: "signup_page");
+    _authStateSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      if (data.session != null && data.event != AuthChangeEvent.initialSession) {
+        _popBackToAuthGate();
+      }
+    });
+  }
+
+  void _popBackToAuthGate() {
+    if (_hasPopped || !mounted) return;
+    if (Navigator.canPop(context)) {
+      _hasPopped = true;
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   void dispose() {
+    _authStateSubscription?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     _passwordVerifyController.dispose();
@@ -50,16 +68,17 @@ class _SignupPageState extends State<SignupPage> {
       await analytics.logEvent(name: "signup_attempted", parameters: {"method": "email"});
       final response = await AuthService().signUpWithEmailAndPassword(email, password);
       
-      // If sign up was successful, but email verification is required, session will be null.
-      if (response != null && response.session == null && response.user != null) {
+      // If sign up was successful and returned a session immediately, return to AuthGate (ProfilePage)
+      if (response != null && response.session != null) {
+        _popBackToAuthGate();
+      } else if (response != null && response.session == null && response.user != null) {
+        // Email verification is required before a session is established
         AuthGate.pendingOtpEmail.value = email;
         
         // Add a slight delay to ensure AuthGate updates its state fully before we pop
         await Future.delayed(const Duration(milliseconds: 500));
         
-        if (mounted && Navigator.canPop(context)) {
-          Navigator.pop(context);
-        }
+        _popBackToAuthGate();
       } else {
         if (mounted) {
           setState(() {
@@ -223,7 +242,10 @@ class _SignupPageState extends State<SignupPage> {
                       child: IconButton(
                         onPressed: () async {
                           await analytics.logEvent(name: "login_attempted", parameters: {"method": "google"});
-                          await AuthService().signInWithGoogle();
+                          final response = await AuthService().signInWithGoogle();
+                          if (response?.session != null) {
+                            _popBackToAuthGate();
+                          }
                         },
                         iconSize: 30,
                         padding: EdgeInsets.zero,
@@ -241,7 +263,10 @@ class _SignupPageState extends State<SignupPage> {
                       child: IconButton(
                         onPressed: () async {
                           await analytics.logEvent(name: "login_attempted", parameters: {"method": "apple"});
-                          await AuthService().signInWithApple();
+                          final response = await AuthService().signInWithApple();
+                          if (response?.session != null) {
+                            _popBackToAuthGate();
+                          }
                         },
                         iconSize: 30,
                         padding: EdgeInsets.zero,
