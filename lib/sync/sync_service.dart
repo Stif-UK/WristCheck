@@ -26,7 +26,14 @@ class _ImageDownloadRetryState {
 }
 
 class SyncService {
-  static final SupabaseClient _supabase = Supabase.instance.client;
+  static SupabaseClient get _supabase => Supabase.instance.client;
+  static SupabaseClient? get _supabaseOrNull {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      return null;
+    }
+  }
   static const String _watchesTable = 'watches';
   static const String _measurementsTable = 'measurements';
   static const String _storageBucket = 'watch_images';
@@ -92,7 +99,7 @@ class SyncService {
 
   /// Entry point for syncing that first warns if cloud data exists, giving option to prioritize cloud or merge
   static Future<void> checkForConflictsAndSync({bool manualSync = false}) async {
-    final user = _supabase.auth.currentUser;
+    final user = _supabaseOrNull?.auth.currentUser;
     if (user == null) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
       debugPrint('SyncService: No authenticated user. Skipping sync.');
@@ -222,7 +229,7 @@ class SyncService {
       return;
     }
 
-    final user = _supabase.auth.currentUser;
+    final user = _supabaseOrNull?.auth.currentUser;
     if (user == null) {
       _safeSetStatus(SyncStatusState.waitingForConnection);
       debugPrint('SyncService: No authenticated user. Skipping sync.');
