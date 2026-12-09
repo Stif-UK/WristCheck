@@ -149,11 +149,33 @@ class WristCheckPreferences {
 
   // Avatar Cache
   static const _keyLastAvatarUrl = 'lastAvatarUrl';
-  
-  static Future setLastAvatarUrl(String url) async =>
-      await _preferences.setString(_keyLastAvatarUrl, url);
-      
-  static String? getLastAvatarUrl() => _preferences.getString(_keyLastAvatarUrl);
+  static const _keyPendingAvatarUpload = 'pendingAvatarUpload';
+
+  static Future setLastAvatarUrl(String url) async {
+    if (!_isInitialized) return;
+    await _preferences.setString(_keyLastAvatarUrl, url);
+  }
+
+  static String? getLastAvatarUrl() {
+    if (!_isInitialized) return null;
+    return _preferences.getString(_keyLastAvatarUrl);
+  }
+
+  static Future setPendingAvatarUpload(bool pending) async {
+    if (!_isInitialized) return;
+    await _preferences.setBool(_keyPendingAvatarUpload, pending);
+  }
+
+  static bool isPendingAvatarUpload() {
+    if (!_isInitialized) return false;
+    return _preferences.getBool(_keyPendingAvatarUpload) ?? false;
+  }
+
+  static Future clearAvatarCachePrefs() async {
+    if (!_isInitialized) return;
+    await _preferences.remove(_keyLastAvatarUrl);
+    await _preferences.remove(_keyPendingAvatarUpload);
+  }
 
   //Getter and setter for show sold dialog
   static Future setShowSoldDialog(bool showDialog) async =>

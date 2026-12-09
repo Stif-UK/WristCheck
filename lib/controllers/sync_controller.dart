@@ -28,6 +28,7 @@ class SyncController extends GetxController {
   final Rx<DateTime?> lastSyncTime = Rx<DateTime?>(null);
   final RxString errorMessage = ''.obs;
   final Rx<File?> userAvatarFile = Rx<File?>(null);
+  final RxInt avatarRevision = 0.obs;
 
   // First sync & banner state
   final RxBool isFirstSync = false.obs;
@@ -47,13 +48,35 @@ class SyncController extends GetxController {
     loadUserAvatar();
   }
 
+  void _evictFileImage(File? file) {
+    if (file == null) return;
+    try {
+      PaintingBinding.instance.imageCache.evict(FileImage(file));
+    } catch (_) {
+      // Ignore in pure unit tests where Flutter's PaintingBinding is not initialized.
+    }
+  }
+
+  void setUserAvatar(File? file) {
+    final oldFile = userAvatarFile.value;
+    _evictFileImage(oldFile);
+    if (file != null && file.existsSync()) {
+      _evictFileImage(file);
+      userAvatarFile.value = file;
+    } else {
+      userAvatarFile.value = null;
+    }
+    avatarRevision.value++;
+    userAvatarFile.refresh();
+  }
+
+  void clearUserAvatar() {
+    setUserAvatar(null);
+  }
+
   Future<void> loadUserAvatar() async {
     final file = await ImagesUtil.getLocalAvatar();
-    if (file != null && file.existsSync()) {
-      PaintingBinding.instance.imageCache.evict(FileImage(file));
-    }
-    userAvatarFile.value = file;
-    userAvatarFile.refresh();
+    setUserAvatar(file);
   }
 
   // Phase tracking
@@ -175,6 +198,7 @@ class SyncController extends GetxController {
     accuracySynced.value = 0;
     imageTotal.value = 0;
     imageSynced.value = 0;
+    clearUserAvatar();
   }
 
   double get watchProgress {

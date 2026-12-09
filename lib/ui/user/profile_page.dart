@@ -3,8 +3,6 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wristcheck/auth/auth_service.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/user/auth_gate.dart';
@@ -26,7 +24,6 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   bool _isLoading = false;
-  File? _localAvatar;
   Worker? _firstSyncAlertWorker;
 
   @override
@@ -64,83 +61,13 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadAvatar() async {
-    // Check local disk first
-    final file = await ImagesUtil.getLocalAvatar();
-    if (file != null && mounted) {
-      setState(() {
-        _localAvatar = file;
-      });
+    if (Get.isRegistered<SyncController>()) {
+      await SyncController.to.loadUserAvatar();
     }
-
-    // Sync from cloud in the background
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
-
-    // Check user_metadata first
-    String? remoteUrl = user.userMetadata?['avatar_url'];
-
-    // Fallback: Check identities array for OAuth providers like Google
-    if (remoteUrl == null && user.identities != null) {
-      for (final identity in user.identities!) {
-        final identityData = identity.identityData;
-        if (identityData != null) {
-          remoteUrl = identityData['avatar_url'] ?? identityData['picture'];
-          if (remoteUrl != null && remoteUrl.toString().trim().isNotEmpty) {
-            break;
-          }
-        }
-      }
-    }
-
-    if (remoteUrl != null && remoteUrl.toString().trim().isNotEmpty) {
-      final remoteUrlString = remoteUrl.toString().trim();
-      
-      // Since we are now using Signed URLs, the token changes every time we request it.
-      // We need to compare just the base file path, not the exact signed URL token.
-      final lastSavedUrl = WristCheckPreferences.getLastAvatarUrl();
-      
-      // Strip everything after the ? (the token/timestamp) to see if it's pointing to the same file
-      final cleanRemoteUrl = remoteUrlString.split('?').first;
-      final cleanLocalUrl = lastSavedUrl?.split('?').first;
-      
-      final existingFile = await ImagesUtil.getLocalAvatar();
-      if (cleanLocalUrl == cleanRemoteUrl && existingFile != null) {
-        return;
-      }
-
-      // If it's an external URL (e.g. Google OAuth photo), sync directly from that URL
-      if (remoteUrlString.startsWith('http') && !remoteUrlString.contains('/avatars/')) {
-        await ImagesUtil.syncAvatar(remoteUrlString);
-        final newFile = await ImagesUtil.getLocalAvatar();
-        if (newFile != null && mounted) {
-          await FileImage(newFile).evict();
-          setState(() {
-            _localAvatar = newFile;
-          });
-        }
-        return;
-      }
-
-      // If it's a Supabase storage avatar, request a fresh signed URL to download it
-      try {
-        final userPath = user.id;
-        final freshSignedUrl = await Supabase.instance.client.storage.from('avatars').createSignedUrl('$userPath/avatar.jpg', 60);
-
-        await ImagesUtil.syncAvatar(freshSignedUrl);
-        final newFile = await ImagesUtil.getLocalAvatar();
-        
-        if (newFile != null && mounted) {
-          // Evict the old file from Flutter's memory cache before setting state
-          await FileImage(newFile).evict();
-          setState(() {
-            _localAvatar = newFile;
-          });
-        }
-      } catch (_) {}
-    }
+    await SyncService.syncCurrentUserAvatar();
   }
 
-  void _handleUpdateAvatar() async {
+  Future<void> _handleUpdateAvatar() async {
     final imageSource = await ImagesUtil.imageSourcePopUp(context);
     if (imageSource == null) return;
 
@@ -148,44 +75,29 @@ class _ProfilePageState extends State<ProfilePage> {
       _isLoading = true;
     });
 
-    final image = await ImagesUtil.pickImage(
-      source: imageSource,
-      maxWidth: ImagesUtil.maxAvatarDimension,
-      maxHeight: ImagesUtil.maxAvatarDimension,
-    );
-    
-    if (image != null) {
-      // 1. Save it to local storage officially
-      final directory = await getApplicationDocumentsDirectory();
-      final avatarDir = Directory("${directory.path}/avatar");
-      if (!await avatarDir.exists()) {
-        await avatarDir.create();
-      }
-      final localFile = await image.copy("${avatarDir.path}/avatar.jpg");
-      
-      // Evict the old image from memory cache before updating UI
-      await FileImage(localFile).evict();
+    try {
+      final image = await ImagesUtil.pickImage(
+        source: imageSource,
+        maxWidth: ImagesUtil.maxAvatarDimension,
+        maxHeight: ImagesUtil.maxAvatarDimension,
+      );
 
-      // 2. Instantly update UI with local crop
-      setState(() {
-        _localAvatar = localFile;
-      });
-      
-      // 3. Upload to Supabase and get new URL
-      final authService = AuthService();
-      final newAvatarUrl = await authService.uploadAvatar(localFile);
-      
-      if (newAvatarUrl != null) {
-        // 4. Update the Database user_metadata & Preferences
-        await authService.updateAvatarUrl(newAvatarUrl);
-        await WristCheckPreferences.setLastAvatarUrl(newAvatarUrl);
-      }
-    }
+      if (image != null) {
+        // 1. Save locally and update SyncController immediately so the UI updates right away
+        final localFile = await ImagesUtil.saveLocalAvatar(image);
 
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
+        // 2. Mark pending upload in case cloud upload fails while offline
+        await WristCheckPreferences.setPendingAvatarUpload(true);
+
+        // 3. Upload to Supabase and persist versioned metadata + cache key
+        await AuthService().uploadAndPersistAvatar(localFile);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -209,11 +121,7 @@ class _ProfilePageState extends State<ProfilePage> {
         AuthGate.pendingOtpEmail.value = null;
         
         // Wipe local avatar cache
-        final file = await ImagesUtil.getLocalAvatar();
-        if (file != null && await file.exists()) {
-          await file.delete();
-        }
-        await WristCheckPreferences.setLastAvatarUrl("");
+        await ImagesUtil.deleteLocalAvatar();
         
         await AuthService().signOut();
         
@@ -262,7 +170,9 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 Obx(() {
                   final avatar = SyncController.to.userAvatarFile.value;
+                  final rev = SyncController.to.avatarRevision.value;
                   return CircleAvatar(
+                    key: ValueKey('${avatar?.path}_$rev'),
                     radius: 100,
                     backgroundColor: Colors.transparent,
                     backgroundImage: avatar != null
@@ -937,11 +847,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (success) {
       // Wipe local avatar cache
-      final file = await ImagesUtil.getLocalAvatar();
-      if (file != null && await file.exists()) {
-        await file.delete();
-      }
-      await WristCheckPreferences.setLastAvatarUrl("");
+      await ImagesUtil.deleteLocalAvatar();
       AuthGate.pendingOtpEmail.value = null;
 
       // Confirmation banner/toast

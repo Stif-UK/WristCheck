@@ -6,6 +6,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wristcheck/api/keys.dart';
 import 'package:wristcheck/errors/error_handling.dart';
+import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/util/images_util.dart';
 
 class AuthService {
@@ -284,10 +285,13 @@ class AuthService {
   // Update Avatar URL
   Future<bool> updateAvatarUrl(String avatarUrl) async {
     try {
+      final updatedAt = Uri.tryParse(avatarUrl)?.queryParameters['t'] ??
+          DateTime.now().millisecondsSinceEpoch.toString();
       final response = await _supabase.auth.updateUser(
         UserAttributes(
           data: {
             'avatar_url': avatarUrl,
+            'avatar_updated_at': updatedAt,
           },
         ),
       );
@@ -305,30 +309,55 @@ class AuthService {
         imageFile,
         maxDimension: ImagesUtil.maxAvatarDimension,
       );
-      final userId = _supabase.auth.currentUser!.id;
-      final fileExt = imageFile.path.split('.').last.toLowerCase();
-      final fileName = 'avatar.$fileExt';
+      final user = _supabase.auth.currentUser;
+      if (user == null) return null;
+      final userId = user.id;
+      const fileName = 'avatar.jpg';
       final storagePath = '$userId/$fileName';
-      
+
       // Upload or overwrite the file
       await _supabase.storage.from('avatars').upload(
         storagePath,
         imageFile,
         fileOptions: const FileOptions(upsert: true),
       );
-      
-      // Create a signed URL valid for a long time (e.g. 1 year) so we can cache it locally
-      // Or 60 seconds if we only need it to download immediately. We'll use 60 seconds
-      // since the sync function will pull it down and cache it locally immediately.
-      final String signedUrl = await _supabase.storage.from('avatars').createSignedUrl(storagePath, 60);
-      final String timestampUrl = '$signedUrl&t=${DateTime.now().millisecondsSinceEpoch}';
+
+      // Create a signed URL valid for 60 seconds so sync can pull it immediately
+      // and attach a timestamp query param for versioned cache invalidation.
+      final String signedUrl =
+          await _supabase.storage.from('avatars').createSignedUrl(storagePath, 60);
+      final String timestampUrl =
+          '$signedUrl&t=${DateTime.now().millisecondsSinceEpoch}';
 
       return timestampUrl;
     } catch (e) {
       print("Error uploading avatar: $e");
-      WristCheckErrorHandling.showError("Failed to upload avatar to the cloud. It will be saved locally.");
+      WristCheckErrorHandling.showError(
+        "Failed to upload avatar to the cloud. It will be saved locally.",
+      );
       return null;
     }
+  }
+
+  Future<bool> uploadAndPersistAvatar(File imageFile) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    final newAvatarUrl = await uploadAvatar(imageFile);
+    if (newAvatarUrl == null) return false;
+
+    final updated = await updateAvatarUrl(newAvatarUrl);
+    if (!updated) return false;
+
+    final cacheKey = ImagesUtil.buildAvatarCacheKey(
+      userId: userId,
+      avatarUrl: newAvatarUrl,
+    );
+    if (cacheKey != null) {
+      await WristCheckPreferences.setLastAvatarUrl(cacheKey);
+    }
+    await WristCheckPreferences.setPendingAvatarUpload(false);
+    return true;
   }
 
   // Update Email address

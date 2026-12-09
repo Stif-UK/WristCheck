@@ -916,21 +916,104 @@ class ImagesUtil {
 
   // --- Avatar Methods ---
 
+  static Future<String?> _getAvatarDocsPath() async {
+    if (appDocsPath != null && appDocsPath!.isNotEmpty) {
+      return appDocsPath;
+    }
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      appDocsPath = directory.path;
+      return appDocsPath;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<File?> getLocalAvatar() async {
     if (appDocsPath == null) return null;
     final file = File("$appDocsPath/avatar/avatar.jpg");
     return file.existsSync() ? file : null;
   }
 
-  static Future<void> syncAvatar(String remoteUrl) async {
+  /// Computes a stable cache key for comparing local vs remote avatars.
+  /// - External OAuth URLs use the full URL.
+  /// - Supabase storage avatars ignore ephemeral signed-URL tokens and key off
+  ///   [avatarUpdatedAt] or the `&t=` timestamp param instead.
+  static String? buildAvatarCacheKey({
+    required String userId,
+    required String? avatarUrl,
+    dynamic avatarUpdatedAt,
+  }) {
+    final trimmed = avatarUrl?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+
+    final isSupabaseAvatar = trimmed.contains('/avatars/') || !trimmed.startsWith('http');
+    if (!isSupabaseAvatar) {
+      return trimmed;
+    }
+
+    final updatedAtStr = avatarUpdatedAt?.toString().trim() ?? '';
+    if (updatedAtStr.isNotEmpty) {
+      return 'supabase:$userId:$updatedAtStr';
+    }
+
+    final queryTimestamp = Uri.tryParse(trimmed)?.queryParameters['t']?.trim() ?? '';
+    if (queryTimestamp.isNotEmpty) {
+      return 'supabase:$userId:$queryTimestamp';
+    }
+
+    return 'supabase:$userId:legacy';
+  }
+
+  static Future<File> saveLocalAvatar(File sourceFile) async {
+    final basePath = await _getAvatarDocsPath();
+    if (basePath == null) {
+      throw StateError('Application documents directory is unavailable');
+    }
+    final avatarDir = Directory("$basePath/avatar");
+    if (!await avatarDir.exists()) {
+      await avatarDir.create(recursive: true);
+    }
+    final targetPath = "${avatarDir.path}/avatar.jpg";
+    final File localFile;
+    if (sourceFile.path == targetPath) {
+      localFile = sourceFile;
+    } else {
+      localFile = await sourceFile.copy(targetPath);
+    }
+
+    await ensureImageWithinSizeLimit(
+      localFile,
+      maxDimension: maxAvatarDimension,
+    );
+
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.setUserAvatar(localFile);
+    }
+    return localFile;
+  }
+
+  static Future<void> deleteLocalAvatar() async {
+    final file = await getLocalAvatar();
+    if (file != null && await file.exists()) {
+      await file.delete();
+    }
+    await WristCheckPreferences.clearAvatarCachePrefs();
+    if (Get.isRegistered<SyncController>()) {
+      SyncController.to.clearUserAvatar();
+    }
+  }
+
+  static Future<void> syncAvatar(String remoteUrl, {String? cacheKey}) async {
     if (appDocsPath == null || remoteUrl.isEmpty) return;
-    
-    // Check if the URL has changed exactly (including the timestamp ?t=...)
+
+    final effectiveCacheKey =
+        (cacheKey != null && cacheKey.isNotEmpty) ? cacheKey : remoteUrl;
     final lastUrl = WristCheckPreferences.getLastAvatarUrl();
     final file = File("$appDocsPath/avatar/avatar.jpg");
-    
-    if (lastUrl == remoteUrl && file.existsSync()) {
-      // Avatar URL hasn't changed and we already have the file locally, no need to download
+
+    if (lastUrl == effectiveCacheKey && file.existsSync()) {
+      // Avatar hasn't changed and we already have the file locally, no need to download
       return;
     }
 
@@ -938,28 +1021,27 @@ class ImagesUtil {
       final request = await HttpClient().getUrl(Uri.parse(remoteUrl));
       final response = await request.close();
       if (response.statusCode == 200) {
-        final directory = await getApplicationDocumentsDirectory();
-        final avatarDir = Directory("${directory.path}/avatar");
+        final basePath = await _getAvatarDocsPath();
+        if (basePath == null) return;
+        final avatarDir = Directory("$basePath/avatar");
         if (!await avatarDir.exists()) {
-          await avatarDir.create();
+          await avatarDir.create(recursive: true);
         }
-        final file = File("${avatarDir.path}/avatar.jpg");
-        
+        final targetFile = File("${avatarDir.path}/avatar.jpg");
+
         // If an old avatar exists, explicitly delete it before piping the new bytes
-        if (await file.exists()) {
-          await file.delete();
+        if (await targetFile.exists()) {
+          await targetFile.delete();
         }
-        
-        await response.pipe(file.openWrite());
-        
-        // Evict from flutter cache explicitly
-        PaintingBinding.instance.imageCache.evict(FileImage(file));
-        
-        // Save the new URL to preferences so we don't download it again
-        await WristCheckPreferences.setLastAvatarUrl(remoteUrl);
+
+        await response.pipe(targetFile.openWrite());
+
+        // Save the stable cache key to preferences so we don't download it again
+        await WristCheckPreferences.setLastAvatarUrl(effectiveCacheKey);
+        await WristCheckPreferences.setPendingAvatarUpload(false);
 
         if (Get.isRegistered<SyncController>()) {
-          SyncController.to.loadUserAvatar();
+          SyncController.to.setUserAvatar(targetFile);
         }
       }
     } catch (e) {

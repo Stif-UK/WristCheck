@@ -9,6 +9,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
+import 'package:wristcheck/auth/auth_service.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/controllers/sync_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
@@ -558,28 +559,80 @@ class SyncService {
     }
   }
 
+  static Future<void> syncCurrentUserAvatar() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || user.isAnonymous) return;
+    await _syncAvatar(user.id);
+  }
+
   static Future<void> _syncAvatar(String userId) async {
     try {
       final user = _supabase.auth.currentUser;
       if (user == null || user.isAnonymous) return;
 
-      final String? avatarUrl = user.userMetadata?['avatar_url'];
+      // Flush any locally saved avatar that previously failed to upload while offline.
+      if (WristCheckPreferences.isPendingAvatarUpload()) {
+        final localFile = await ImagesUtil.getLocalAvatar();
+        if (localFile != null) {
+          final uploaded = await AuthService().uploadAndPersistAvatar(localFile);
+          if (!uploaded) {
+            return;
+          }
+          return;
+        } else {
+          await WristCheckPreferences.setPendingAvatarUpload(false);
+        }
+      }
+
+      String? avatarUrl = user.userMetadata?['avatar_url']?.toString();
+
+      // Fallback: Check identities array for OAuth providers like Google.
+      if ((avatarUrl == null || avatarUrl.trim().isEmpty) &&
+          user.identities != null) {
+        for (final identity in user.identities!) {
+          final identityData = identity.identityData;
+          if (identityData != null) {
+            final candidate =
+                identityData['avatar_url'] ?? identityData['picture'];
+            if (candidate != null && candidate.toString().trim().isNotEmpty) {
+              avatarUrl = candidate.toString();
+              break;
+            }
+          }
+        }
+      }
+
       if (avatarUrl == null || avatarUrl.trim().isEmpty) {
         // User has no avatar set, skip signing request to avoid 404 in Supabase Storage logs
         return;
       }
 
       final avatarUrlString = avatarUrl.trim();
+      final cacheKey = ImagesUtil.buildAvatarCacheKey(
+        userId: userId,
+        avatarUrl: avatarUrlString,
+        avatarUpdatedAt: user.userMetadata?['avatar_updated_at'],
+      );
 
       // If it's an external URL (e.g. Google OAuth photo), sync directly from that URL
-      if (avatarUrlString.startsWith('http') && !avatarUrlString.contains('/avatars/')) {
-        await ImagesUtil.syncAvatar(avatarUrlString);
+      if (avatarUrlString.startsWith('http') &&
+          !avatarUrlString.contains('/avatars/')) {
+        await ImagesUtil.syncAvatar(avatarUrlString, cacheKey: cacheKey);
         return;
       }
 
-      final freshSignedUrl = await _supabase.storage.from('avatars').createSignedUrl('$userId/avatar.jpg', 60);
+      final lastUrl = WristCheckPreferences.getLastAvatarUrl();
+      final existingFile = await ImagesUtil.getLocalAvatar();
+      if (cacheKey != null && lastUrl == cacheKey && existingFile != null) {
+        // Local avatar already matches remote version; avoid unnecessary signed URL request.
+        return;
+      }
+
+      final freshSignedUrl = await _supabase.storage
+          .from('avatars')
+          .createSignedUrl('$userId/avatar.jpg', 60);
       if (freshSignedUrl.isNotEmpty) {
-        await ImagesUtil.syncAvatar(freshSignedUrl);
+        await ImagesUtil.syncAvatar(freshSignedUrl, cacheKey: cacheKey);
       }
     } catch (_) {}
   }

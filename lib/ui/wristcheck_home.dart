@@ -140,7 +140,6 @@ class WristCheckHome extends StatefulWidget{
 class _WristCheckHomeState extends State<WristCheckHome> {
 
   final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-  File? _avatarFile;
   bool _isOpeningAddWatch = false;
   Worker? _firstSyncAlertWorker;
 
@@ -182,8 +181,6 @@ class _WristCheckHomeState extends State<WristCheckHome> {
         },
       );
     }
-    
-    _loadAvatar();
 
     //If app is pro, check entitlement is still valid - check once per week
     if(WristCheckPreferences.getAppPurchasedStatus() == true){
@@ -334,11 +331,13 @@ class _WristCheckHomeState extends State<WristCheckHome> {
               ),
               child: Obx(() {
                 final avatar = SyncController.to.userAvatarFile.value;
+                final rev = SyncController.to.avatarRevision.value;
                 return IconButton(
                   iconSize: avatar != null ? 36 : 20,
                   padding: avatar != null ? EdgeInsets.zero : const EdgeInsets.all(8.0),
                   icon: avatar != null 
                       ? CircleAvatar(
+                          key: ValueKey('${avatar.path}_$rev'),
                           backgroundImage: FileImage(avatar),
                           backgroundColor: Colors.transparent,
                         )
@@ -423,17 +422,6 @@ class _WristCheckHomeState extends State<WristCheckHome> {
   }
 
   void onSettingsPressed() {
-  }
-
-  Future<void> _loadAvatar() async {
-    final file = await ImagesUtil.getLocalAvatar();
-    if (file != null && await file.exists()) {
-      if (mounted) {
-        setState(() {
-          _avatarFile = file;
-        });
-      }
-    }
   }
 
   void _onTabTapped(int index) {
