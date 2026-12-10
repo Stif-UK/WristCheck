@@ -1,4 +1,5 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -222,20 +223,50 @@ class _NotificationsState extends State<Notifications> {
 
   //_setNotification takes the enum input (plus an optional custom time) and passes this to the local notification service to set up the scheduled message
   Future<void> _setNotification(NotificationTimeOptions selectedTime, TimeOfDay? customTime) async {
+    final l10n = AppLocalizations.of(context)!;
     _selectedTime = customTime!.format(context);//customTime.toString();
     await WristCheckPreferences.setDailyNotificationTime(_selectedTime!);
-    notificationService.showScheduledNotification(id: 1, title: AppLocalizations.of(context)!.notificationTitle, body: AppLocalizations.of(context)!.notificationOneBody, time: customTime!);
-    String timeString = _selectedTime!;//_selectedTime!.substring(10, _selectedTime!.length-1);
-    notificationService.showNotification(id: 0, title: AppLocalizations.of(context)!.notificationTitle, body: AppLocalizations.of(context)!.notificationConfirmationBody(timeString));
+    final String timeString = _selectedTime!;//_selectedTime!.substring(10, _selectedTime!.length-1);
+    try {
+      await notificationService.showScheduledNotification(
+        id: 1,
+        title: l10n.notificationTitle,
+        body: l10n.notificationOneBody,
+        time: customTime,
+      );
+      await notificationService.showNotification(
+        id: 0,
+        title: l10n.notificationTitle,
+        body: l10n.notificationConfirmationBody(timeString),
+      );
+    } catch (e, stack) {
+      debugPrint('Failed to schedule daily notification: $e');
+      FirebaseCrashlytics.instance.recordError(e, stack, fatal: false);
+    }
   }
 
     //Duplication of _setNotification for a second reminder
     Future<void> _setSecondNotification(TimeOfDay? customTime) async {
+    final l10n = AppLocalizations.of(context)!;
     _secondTime = customTime!.format(context);//customTime.toString();
     await WristCheckPreferences.setSecondNotificationTime(_secondTime!);
-    notificationService.showScheduledNotification(id: 2, title: AppLocalizations.of(context)!.notificationTitle, body: AppLocalizations.of(context)!.notificationTwoBody, time: customTime!);
-    String timeString = _secondTime!;//.substring(10, _secondTime!.length-1);
-    notificationService.showNotification(id: 0, title: AppLocalizations.of(context)!.notificationTitle, body: AppLocalizations.of(context)!.notificationTwoConfirmationBody(timeString));
+    final String timeString = _secondTime!;//.substring(10, _secondTime!.length-1);
+    try {
+      await notificationService.showScheduledNotification(
+        id: 2,
+        title: l10n.notificationTitle,
+        body: l10n.notificationTwoBody,
+        time: customTime,
+      );
+      await notificationService.showNotification(
+        id: 0,
+        title: l10n.notificationTitle,
+        body: l10n.notificationTwoConfirmationBody(timeString),
+      );
+    } catch (e, stack) {
+      debugPrint('Failed to schedule second daily notification: $e');
+      FirebaseCrashlytics.instance.recordError(e, stack, fatal: false);
+    }
   }
 
   Widget _getSecondNotificationListTile(bool isAppPro){
