@@ -1788,6 +1788,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String watchNamePreOrderWasDue(Object watchName) {
+    return '$watchName: ожидалась доставка предзаказа';
+  }
+
+  @override
   String watchNameLastServiced(Object watchName) {
     return '$watchName: выполнен сервис';
   }
@@ -1798,8 +1803,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String watchNameServiceWasDue(Object watchName) {
+    return '$watchName: требовался плановый сервис';
+  }
+
+  @override
   String watchNameWarrantyExpires(Object watchName) {
     return '$watchName: истекает гарантия';
+  }
+
+  @override
+  String watchNameWarrantyExpired(Object watchName) {
+    return '$watchName: гарантия истекла';
   }
 
   @override

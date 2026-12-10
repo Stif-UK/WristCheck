@@ -1765,6 +1765,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String watchNamePreOrderWasDue(Object watchName) {
+    return 'Pré-venda de $watchName venceu';
+  }
+
+  @override
   String watchNameLastServiced(Object watchName) {
     return 'Última revisão de $watchName';
   }
@@ -1775,8 +1780,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String watchNameServiceWasDue(Object watchName) {
+    return 'Revisão de $watchName venceu';
+  }
+
+  @override
   String watchNameWarrantyExpires(Object watchName) {
     return 'Garantia de $watchName expira';
+  }
+
+  @override
+  String watchNameWarrantyExpired(Object watchName) {
+    return 'Garantia de $watchName expirou';
   }
 
   @override
@@ -4992,6 +5007,11 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String watchNamePreOrderWasDue(Object watchName) {
+    return 'Pré-venda de $watchName venceu';
+  }
+
+  @override
   String watchNameLastServiced(Object watchName) {
     return 'Última revisão de $watchName';
   }
@@ -5002,8 +5022,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   }
 
   @override
+  String watchNameServiceWasDue(Object watchName) {
+    return 'Revisão de $watchName venceu';
+  }
+
+  @override
   String watchNameWarrantyExpires(Object watchName) {
     return 'Garantia de $watchName expira';
+  }
+
+  @override
+  String watchNameWarrantyExpired(Object watchName) {
+    return 'Garantia de $watchName expirou';
   }
 
   @override

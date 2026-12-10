@@ -1781,6 +1781,11 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String watchNamePreOrderWasDue(Object watchName) {
+    return 'Předobjednávka $watchName byla očekávána';
+  }
+
+  @override
   String watchNameLastServiced(Object watchName) {
     return '$watchName poslední servis';
   }
@@ -1791,8 +1796,18 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String watchNameServiceWasDue(Object watchName) {
+    return '$watchName byl termín servisu';
+  }
+
+  @override
   String watchNameWarrantyExpires(Object watchName) {
     return '$watchName záruka končí';
+  }
+
+  @override
+  String watchNameWarrantyExpired(Object watchName) {
+    return '$watchName záruka skončila';
   }
 
   @override

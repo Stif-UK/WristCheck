@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:wristcheck/boxes.dart';
+import 'package:wristcheck/config.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
 import 'package:wristcheck/model/enums/timeline_type_enum.dart';
 import 'package:wristcheck/model/watches.dart';
@@ -9,35 +10,55 @@ import 'package:wristcheck/ui/decoration/decoration_helper.dart';
 import 'package:wristcheck/model/enums/watch_status_enum.dart';
 
 class TimeLineHelper{
-  static List<TimeLineEvent>getTimeLineData(bool orderAscending, bool showPurchases, bool showSold, bool showServiced, bool showNextService, bool showWarranty, bool showPreOrders){
-    final l = AppLocalizations.of(Get.context!);
+  static bool isDateInPast(DateTime date, {DateTime? nowOverride}) {
+    final now = nowOverride ?? WristCheckConfig.getNow();
+    final today = DateTime(now.year, now.month, now.day);
+    final eventDay = DateTime(date.year, date.month, date.day);
+    return eventDay.isBefore(today);
+  }
+
+  static List<TimeLineEvent>getTimeLineData(bool orderAscending, bool showPurchases, bool showSold, bool showServiced, bool showNextService, bool showWarranty, bool showPreOrders, {BuildContext? context, DateTime? nowOverride}){
+    final l = AppLocalizations.of(context ?? Get.context!);
+    if (l == null) return [];
     List<TimeLineEvent> returnList = [];
     Set<int> years = {};
     List<Watches> initialList = Boxes.getAllNonArchivedWatches();
     //Populate purchase and sale dates
     for(Watches watch in initialList){
       if(showPurchases && watch.purchaseDate != null){
-        returnList.add(TimeLineEvent(TimeLineEventType.purchase, watch.purchaseDate!, l!.watchNamePurchased(watch.toString())));
+        returnList.add(TimeLineEvent(TimeLineEventType.purchase, watch.purchaseDate!, l.watchNamePurchased(watch.toString()), watch: watch));
         years.add(watch.purchaseDate!.year);
       }
       if(showSold && watch.soldDate != null){
-        returnList.add(TimeLineEvent(TimeLineEventType.sold, watch.soldDate!, l!.watchNameSold(watch.toString())));
+        returnList.add(TimeLineEvent(TimeLineEventType.sold, watch.soldDate!, l.watchNameSold(watch.toString()), watch: watch));
         years.add(watch.soldDate!.year);
       }
       if(showPreOrders && watch.status == WatchStatusEnum.preOrder.toDbString() && watch.deliveryDate != null){
-        returnList.add(TimeLineEvent(TimeLineEventType.preorder, watch.deliveryDate!, l!.watchNamePreOrderDue(watch.toString())));
+        final deliveryDate = watch.deliveryDate!;
+        final description = isDateInPast(deliveryDate, nowOverride: nowOverride)
+            ? l.watchNamePreOrderWasDue(watch.toString())
+            : l.watchNamePreOrderDue(watch.toString());
+        returnList.add(TimeLineEvent(TimeLineEventType.preorder, deliveryDate, description, watch: watch));
       }
       if(showServiced && watch.lastServicedDate != null && watch.status == WatchStatusEnum.inCollection.toDbString()){
-        returnList.add(TimeLineEvent(TimeLineEventType.lastService, watch.lastServicedDate!, l!.watchNameLastServiced(watch.toString())));
+        returnList.add(TimeLineEvent(TimeLineEventType.lastService, watch.lastServicedDate!, l.watchNameLastServiced(watch.toString()), watch: watch));
         years.add(watch.lastServicedDate!.year);
       }
       if(showNextService && watch.nextServiceDue != null && watch.status == WatchStatusEnum.inCollection.toDbString()){
-        returnList.add(TimeLineEvent(TimeLineEventType.nextService, watch.nextServiceDue!, l!.watchNameNextService(watch.toString())));
-        years.add(watch.nextServiceDue!.year);
+        final nextServiceDue = watch.nextServiceDue!;
+        final description = isDateInPast(nextServiceDue, nowOverride: nowOverride)
+            ? l.watchNameServiceWasDue(watch.toString())
+            : l.watchNameNextService(watch.toString());
+        returnList.add(TimeLineEvent(TimeLineEventType.nextService, nextServiceDue, description, watch: watch));
+        years.add(nextServiceDue.year);
       }
       if(showWarranty && watch.warrantyEndDate != null && watch.status == WatchStatusEnum.inCollection.toDbString()){
-        returnList.add(TimeLineEvent(TimeLineEventType.warranty, watch.warrantyEndDate!, l!.watchNameWarrantyExpires(watch.toString())));
-        years.add(watch.warrantyEndDate!.year);
+        final warrantyEndDate = watch.warrantyEndDate!;
+        final description = isDateInPast(warrantyEndDate, nowOverride: nowOverride)
+            ? l.watchNameWarrantyExpired(watch.toString())
+            : l.watchNameWarrantyExpires(watch.toString());
+        returnList.add(TimeLineEvent(TimeLineEventType.warranty, warrantyEndDate, description, watch: watch));
+        years.add(warrantyEndDate.year);
       }
     }
     
@@ -48,8 +69,15 @@ class TimeLineHelper{
     }
     
 
-    //Sort the list by date
-    returnList.sort((a, b) => a.date.compareTo(b.date));
+    //Sort the list by date, keeping year headers before same-timestamp events
+    returnList.sort((a, b) {
+      final cmp = a.date.compareTo(b.date);
+      if (cmp != 0) return cmp;
+      if (a.type == b.type) return 0;
+      if (a.type == TimeLineEventType.year) return orderAscending ? -1 : 1;
+      if (b.type == TimeLineEventType.year) return orderAscending ? 1 : -1;
+      return 0;
+    });
     if(!orderAscending) returnList = returnList.reversed.toList();
     return returnList;
 
@@ -136,9 +164,12 @@ class TimeLineEvent{
   TimeLineEvent(
       this.type,
       this.date,
-      this.description);
+      this.description, {
+      this.watch,
+  });
 
-  late final TimeLineEventType type;
-  late final DateTime date;
-  late final String description;
+  final TimeLineEventType type;
+  final DateTime date;
+  final String description;
+  final Watches? watch;
 }

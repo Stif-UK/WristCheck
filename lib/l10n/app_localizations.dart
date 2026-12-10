@@ -3323,6 +3323,12 @@ abstract class AppLocalizations {
   /// **'{watchName} pre-order due'**
   String watchNamePreOrderDue(Object watchName);
 
+  /// No description provided for @watchNamePreOrderWasDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{watchName} pre-order was due'**
+  String watchNamePreOrderWasDue(Object watchName);
+
   /// No description provided for @watchNameLastServiced.
   ///
   /// In en, this message translates to:
@@ -3335,11 +3341,23 @@ abstract class AppLocalizations {
   /// **'{watchName} next service due'**
   String watchNameNextService(Object watchName);
 
+  /// No description provided for @watchNameServiceWasDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{watchName} service was due'**
+  String watchNameServiceWasDue(Object watchName);
+
   /// No description provided for @watchNameWarrantyExpires.
   ///
   /// In en, this message translates to:
   /// **'{watchName} warranty expires'**
   String watchNameWarrantyExpires(Object watchName);
+
+  /// No description provided for @watchNameWarrantyExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'{watchName} warranty expired'**
+  String watchNameWarrantyExpired(Object watchName);
 
   /// No description provided for @timelineSettings.
   ///

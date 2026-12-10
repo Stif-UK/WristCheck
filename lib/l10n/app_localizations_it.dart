@@ -1761,6 +1761,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String watchNamePreOrderWasDue(Object watchName) {
+    return '$watchName consegna era prevista';
+  }
+
+  @override
   String watchNameLastServiced(Object watchName) {
     return '$watchName ultima revisione';
   }
@@ -1771,8 +1776,18 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String watchNameServiceWasDue(Object watchName) {
+    return '$watchName revisione scaduta';
+  }
+
+  @override
   String watchNameWarrantyExpires(Object watchName) {
     return '$watchName scadenza garanzia';
+  }
+
+  @override
+  String watchNameWarrantyExpired(Object watchName) {
+    return '$watchName garanzia scaduta';
   }
 
   @override

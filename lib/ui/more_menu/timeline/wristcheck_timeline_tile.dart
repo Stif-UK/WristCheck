@@ -4,11 +4,12 @@ import 'package:wristcheck/ui/more_menu/timeline/wristcheck_timeline_card.dart';
 import 'package:wristcheck/util/timeline_helper.dart';
 
 class WristCheckTimelineTile extends StatelessWidget {
-  WristCheckTimelineTile({super.key, required this.isFirst, required this.isLast, required this.event});
+  WristCheckTimelineTile({super.key, required this.isFirst, required this.isLast, required this.event, this.onTap});
 
   final bool isFirst;
   final bool isLast;
   final TimeLineEvent event;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +26,7 @@ class WristCheckTimelineTile extends StatelessWidget {
       ),
 
       beforeLineStyle: LineStyle(),
-      endChild: WristCheckTimelineCard(event: event),
+      endChild: WristCheckTimelineCard(event: event, onTap: onTap),
     );
   }
 }
