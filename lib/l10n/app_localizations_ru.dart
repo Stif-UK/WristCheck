@@ -1849,6 +1849,12 @@ class AppLocalizationsRu extends AppLocalizations {
       'Данные для отображения не найдены.\n\nДобавьте даты во вкладку «Даты» в карточках ваших часов, чтобы заполнить хронику.';
 
   @override
+  String get scheduleViewTitle => 'График';
+
+  @override
+  String get timelinePlaceholderText => 'Представление хроники скоро появится.';
+
+  @override
   String get privacyPolicy => 'Политика конфиденциальности';
 
   @override

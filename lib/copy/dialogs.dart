@@ -59,6 +59,22 @@ class WristCheckDialogs {
 
   }
 
+  static getServiceScheduleHelpDialog({BuildContext? context}) {
+    final l = AppLocalizations.of(context ?? Get.context!)!;
+    final rawText = l.serviceScheduleHelpText.trim();
+    final splitIndex = rawText.indexOf('\n\n');
+    final String title =
+        splitIndex != -1 ? rawText.substring(0, splitIndex).trim() : l.helpTab;
+    final String body =
+        splitIndex != -1 ? rawText.substring(splitIndex + 2).trim() : rawText;
+
+    Get.defaultDialog(
+      title: title,
+      barrierDismissible: true,
+      middleText: body,
+    );
+  }
+
   static getBackupHelpDialog(){
     Get.defaultDialog(
         title: AppLocalizations.of(Get.context!)!.backupHelpDialogTitle,

@@ -614,6 +614,8 @@
   "showNextServiceDates" : "Zobrazit data příštího servisu.",
   "showWarrantyEndDates" : "Zobrazit data konce záruky.",
   "timelineEmptyData" : "Nebyly nalezeny žádné údaje k zobrazení.\n\nPřidejte data na záložku 'Termíny' u svých hodinek, aby se naplnila vaše časová osa.",
+  "scheduleViewTitle" : "Harmonogram",
+  "timelinePlaceholderText" : "Zobrazení časové osy již brzy.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Zásady ochrany osobních údajů",

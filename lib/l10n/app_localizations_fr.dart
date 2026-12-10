@@ -1840,6 +1840,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune donnée n\'a été trouvée pour l\'affichage.\n\nAjoutez des dates dans l\'onglet \'Dates\' de vos montres pour remplir votre chronologie.';
 
   @override
+  String get scheduleViewTitle => 'Programme';
+
+  @override
+  String get timelinePlaceholderText => 'Vue chronologique bientôt disponible.';
+
+  @override
   String get privacyPolicy => 'Politique de confidentialité';
 
   @override

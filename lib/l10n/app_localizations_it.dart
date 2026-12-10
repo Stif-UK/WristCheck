@@ -1822,6 +1822,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessun dato trovato da visualizzare.\n\nAggiungi le date nella scheda \'date\' dei tuoi orologi per popolare la cronologia.';
 
   @override
+  String get scheduleViewTitle => 'Programma';
+
+  @override
+  String get timelinePlaceholderText => 'Vista cronologia in arrivo.';
+
+  @override
   String get privacyPolicy => 'Informativa sulla Privacy';
 
   @override

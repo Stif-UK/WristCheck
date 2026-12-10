@@ -613,6 +613,8 @@
   "showNextServiceDates" : "Afficher les dates du prochain entretien.",
   "showWarrantyEndDates" : "Afficher las dates d'expiration de la garantie.",
   "timelineEmptyData" : "Aucune donnée n'a été trouvée pour l'affichage.\n\nAjoutez des dates dans l'onglet 'Dates' de vos montres pour remplir votre chronologie.",
+  "scheduleViewTitle" : "Programme",
+  "timelinePlaceholderText" : "Vue chronologique bientôt disponible.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Politique de confidentialité",

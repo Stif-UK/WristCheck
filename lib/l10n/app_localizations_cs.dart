@@ -1842,6 +1842,12 @@ class AppLocalizationsCs extends AppLocalizations {
       'Nebyly nalezeny žádné údaje k zobrazení.\n\nPřidejte data na záložku \'Termíny\' u svých hodinek, aby se naplnila vaše časová osa.';
 
   @override
+  String get scheduleViewTitle => 'Harmonogram';
+
+  @override
+  String get timelinePlaceholderText => 'Zobrazení časové osy již brzy.';
+
+  @override
   String get privacyPolicy => 'Zásady ochrany osobních údajů';
 
   @override

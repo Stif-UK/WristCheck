@@ -613,6 +613,8 @@
   "showNextServiceDates": "Pokaż daty następnego serwisu.",
   "showWarrantyEndDates": "Pokaż daty końca gwarancji.",
   "timelineEmptyData": "Nie znaleziono danych do wyświetlenia.\n\nDodaj daty w zakładce 'Daty' swoich zegarków, aby wypełnić oś czasu.",
+  "scheduleViewTitle": "Harmonogram",
+  "timelinePlaceholderText": "Widok osi czasu już wkrótce.",
 
   "@_PRIVACY": {},
   "privacyPolicy": "Polityka prywatności",

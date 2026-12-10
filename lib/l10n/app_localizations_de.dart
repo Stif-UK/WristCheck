@@ -1840,6 +1840,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wurden keine Daten zur Anzeige gefunden.\n\nFüge Termine im Reiter \'Termine\' deiner Uhren hinzu, um deine Timeline zu füllen.';
 
   @override
+  String get scheduleViewTitle => 'Zeitplan';
+
+  @override
+  String get timelinePlaceholderText => 'Timeline-Ansicht folgt in Kürze.';
+
+  @override
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override

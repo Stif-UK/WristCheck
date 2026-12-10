@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -10,9 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wristcheck/controllers/language_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
+import 'package:wristcheck/model/enums/calendar_view_enum.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/ServicingWidget.dart';
+import 'package:wristcheck/ui/calendar/calendarhome.dart';
+import 'package:wristcheck/ui/calendar/schedule_view.dart';
 import 'package:wristcheck/ui/more_menu/timeline/timeline_body.dart';
 import 'package:wristcheck/ui/more_menu/timeline/wristcheck_timeline_card.dart';
 import 'package:wristcheck/util/timeline_helper.dart';
@@ -84,6 +88,18 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('en'),
         home: ServicingWidget(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pumpCalendarHome(WidgetTester tester) async {
+    await tester.pumpWidget(
+      GetMaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: Scaffold(body: CalendarHome()),
       ),
     );
     await tester.pumpAndSettle();
@@ -180,33 +196,12 @@ void main() {
       expect(find.text('Grand Seiko Snowflake warranty expires'), findsOneWidget);
     });
 
-    testWidgets('opens help defaultDialog when help button is tapped', (tester) async {
+    testWidgets('ServicingWidget no longer shows bottom help or calendar toggle buttons',
+        (tester) async {
       await pumpServicingWidget(tester);
 
-      final helpButton = find.byTooltip('Help');
-      expect(helpButton, findsOneWidget);
-
-      await tester.tap(helpButton);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.text('Help'), findsOneWidget);
-      expect(
-        find.textContaining('Service and Warranty schedule'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('calendar toggle button switches back to calendar view', (tester) async {
-      final controller = Get.find<WristCheckController>();
-      controller.updateCalendarOrService(false);
-
-      await pumpServicingWidget(tester);
-
-      await tester.tap(find.byIcon(Icons.calendar_month_sharp));
-      await tester.pumpAndSettle();
-
-      expect(controller.calendarOrService.value, isTrue);
+      expect(find.byIcon(Icons.calendar_month_sharp), findsNothing);
+      expect(find.byTooltip('Help'), findsNothing);
     });
 
     testWidgets('year header sorts before Jan 1 events in ascending timeline', (tester) async {
@@ -295,6 +290,71 @@ void main() {
       expect(descriptions, contains('Tudor FutureWatch next service due'));
       expect(descriptions, contains('Sinn PastPreOrder pre-order was due'));
       expect(descriptions, contains('Nomos FuturePreOrder pre-order due'));
+    });
+  });
+
+  group('CalendarHome view selector and schedule help', () {
+    testWidgets('renders Calendar, Timeline, Schedule ChoiceChips and switches views',
+        (tester) async {
+      final controller = Get.find<WristCheckController>();
+      await pumpCalendarHome(tester);
+
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.text('Calendar'), findsOneWidget);
+      expect(find.text('Timeline'), findsOneWidget);
+      expect(find.text('Schedule'), findsOneWidget);
+
+      final screenCenterX = tester.getCenter(find.byType(CalendarHome)).dx;
+      final calendarChipLeft = tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Calendar')).dx;
+      final scheduleChipRight = tester.getTopRight(find.widgetWithText(ChoiceChip, 'Schedule')).dx;
+      final chipGroupCenterX = (calendarChipLeft + scheduleChipRight) / 2;
+      expect((chipGroupCenterX - screenCenterX).abs(), lessThan(2.0));
+
+      // Default view is Calendar (ScheduleView) without bottom view toggle button or help icon
+      expect(controller.selectedCalendarView.value, CalendarViewEnum.calendar);
+      expect(find.byType(ScheduleView), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is FaIcon && w.icon == FontAwesomeIcons.businessTime,
+        ),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.help_outline), findsNothing);
+
+      // Switch to Timeline placeholder
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Timeline'));
+      await tester.pumpAndSettle();
+      expect(controller.selectedCalendarView.value, CalendarViewEnum.timeline);
+      expect(find.text('Timeline view coming soon.'), findsOneWidget);
+      expect(find.byIcon(Icons.help_outline), findsNothing);
+
+      // Switch to Schedule (ServicingWidget) and verify top-right help icon
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Schedule'));
+      await tester.pumpAndSettle();
+      expect(controller.selectedCalendarView.value, CalendarViewEnum.schedule);
+      expect(find.byType(ServicingWidget), findsOneWidget);
+
+      final scheduleViewCenterX = (tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Calendar')).dx +
+              tester.getTopRight(find.widgetWithText(ChoiceChip, 'Schedule')).dx) /
+          2;
+      expect((scheduleViewCenterX - screenCenterX).abs(), lessThan(2.0));
+
+      final helpIcon = find.byIcon(Icons.help_outline);
+      expect(helpIcon, findsOneWidget);
+      final chipTop = tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Schedule')).dy;
+      final helpTopLeft = tester.getTopLeft(helpIcon);
+      expect((helpTopLeft.dy - chipTop).abs(), lessThan(24));
+      expect(helpTopLeft.dx, greaterThan(tester.getTopRight(find.widgetWithText(ChoiceChip, 'Schedule')).dx));
+
+      // Tapping help icon opens styled help defaultDialog matching other help dialogs
+      await tester.tap(helpIcon);
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Service and Warranty schedule'), findsOneWidget);
+      expect(
+        find.textContaining('This page allows you to view a schedule of tracked service dates'),
+        findsOneWidget,
+      );
     });
   });
 }

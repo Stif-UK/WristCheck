@@ -614,6 +614,8 @@
   "showNextServiceDates" : "Anstehende Servicetermine anzeigen.",
   "showWarrantyEndDates" : "Garantie-Ablaufdaten anzeigen.",
   "timelineEmptyData" : "Es wurden keine Daten zur Anzeige gefunden.\n\nFüge Termine im Reiter 'Termine' deiner Uhren hinzu, um deine Timeline zu füllen.",
+  "scheduleViewTitle" : "Zeitplan",
+  "timelinePlaceholderText" : "Timeline-Ansicht folgt in Kürze.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Datenschutzerklärung",

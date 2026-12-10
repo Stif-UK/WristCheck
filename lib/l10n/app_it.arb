@@ -617,6 +617,8 @@
   "showNextServiceDates" : "Mostra date prossime revisioni.",
   "showWarrantyEndDates" : "Mostra date scadenza garanzie.",
   "timelineEmptyData" : "Nessun dato trovato da visualizzare.\n\nAggiungi le date nella scheda 'date' dei tuoi orologi per popolare la cronologia.",
+  "scheduleViewTitle" : "Programma",
+  "timelinePlaceholderText" : "Vista cronologia in arrivo.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Informativa sulla Privacy",

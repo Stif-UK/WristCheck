@@ -1,4 +1,5 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -28,7 +29,8 @@ class ScheduleView extends StatefulWidget {
 }
 
 class _ScheduleViewState extends State<ScheduleView> {
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  FirebaseAnalytics? get _analytics =>
+      Firebase.apps.isNotEmpty ? FirebaseAnalytics.instance : null;
 
   BannerAd? banner;
   bool purchaseStatus = WristCheckPreferences.getAppPurchasedStatus() ?? false;
@@ -57,8 +59,8 @@ class _ScheduleViewState extends State<ScheduleView> {
 
   @override
   void initState() {
-    analytics.setAnalyticsCollectionEnabled(true);
-    analytics.logScreenView(screenName: "calendar_view");
+    _analytics?.setAnalyticsCollectionEnabled(true);
+    _analytics?.logScreenView(screenName: "calendar_view");
     widget.wristCheckController.updateSelectedDate(DateTime.now());
     widget.wristCheckController.updateSelectedWatch(null);
     widget.wristCheckController.updateNullWatchMemo(false);
@@ -163,7 +165,8 @@ class _ScheduleViewState extends State<ScheduleView> {
                         padding: const EdgeInsets.fromLTRB(8.0, 12.0, 8.0, 25.0),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Theme.of(context).buttonTheme.colorScheme?.primary,
+                            color: Theme.of(context).buttonTheme.colorScheme?.primary ??
+                                Theme.of(context).colorScheme.primary,
                             shape: BoxShape.circle,
                           ),
                           child: IconButton(
@@ -174,7 +177,7 @@ class _ScheduleViewState extends State<ScheduleView> {
                             ),
                             onPressed: () async {
                               widget.wristCheckController.toggleCalendarExpanded();
-                              await analytics.logEvent(
+                              await _analytics?.logEvent(
                                 name: "toggle_calendar_expand",
                                 parameters: {
                                   "expanded": widget.wristCheckController.isCalendarExpanded.value ? "true" : "false",
@@ -202,7 +205,7 @@ class _ScheduleViewState extends State<ScheduleView> {
                                       final DateTime? targetDate = widget.wristCheckController.selectedDate.value;
                                       if (targetDate == null) return;
                                       _generateTrackDialog(targetDate);
-                                      await analytics.logEvent(name: "calendar_wear");
+                                      await _analytics?.logEvent(name: "calendar_wear");
                                     },
                             ),
                           ),
@@ -226,38 +229,16 @@ class _ScheduleViewState extends State<ScheduleView> {
                                       final DateTime? targetDate = widget.wristCheckController.selectedDate.value;
                                       if (targetDate == null) return;
                                       _generateDeleteDialog(targetDate);
-                                      await analytics.logEvent(name: "calendar_remove_wear");
+                                      await _analytics?.logEvent(name: "calendar_remove_wear");
                                     },
                             ),
                           ),
                         ],
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       flex: 3,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(8.0, 12.0, 8.0, 25.0),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).buttonTheme.colorScheme?.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: IconButton(
-                            icon: FaIcon(
-                              FontAwesomeIcons.businessTime,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                            onPressed: () async {
-                              widget.wristCheckController.updateCalendarOrService(false);
-                              await analytics.logEvent(
-                                name: "change_cal_view",
-                                parameters: {"open_cal": false},
-                              );
-                            },
-                          ),
-                        ),
-                      ),
+                      child: SizedBox.shrink(),
                     ),
                   ],
                 ),

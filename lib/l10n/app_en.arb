@@ -620,6 +620,8 @@
   "showNextServiceDates" : "Show next service dates.",
   "showWarrantyEndDates" : "Show warranty end dates.",
   "timelineEmptyData" : "No data was found to display.\n\nAdd dates to the 'schedule' tab for your watches to populate your timeline.",
+  "scheduleViewTitle" : "Schedule",
+  "timelinePlaceholderText" : "Timeline view coming soon.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Privacy Policy",

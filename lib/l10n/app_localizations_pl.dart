@@ -1828,6 +1828,12 @@ class AppLocalizationsPl extends AppLocalizations {
       'Nie znaleziono danych do wyświetlenia.\n\nDodaj daty w zakładce \'Daty\' swoich zegarków, aby wypełnić oś czasu.';
 
   @override
+  String get scheduleViewTitle => 'Harmonogram';
+
+  @override
+  String get timelinePlaceholderText => 'Widok osi czasu już wkrótce.';
+
+  @override
   String get privacyPolicy => 'Polityka prywatności';
 
   @override

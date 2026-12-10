@@ -613,6 +613,8 @@
   "showNextServiceDates": "Mostrar datas da próxima revisão.",
   "showWarrantyEndDates": "Mostrar datas de término da garantia.",
   "timelineEmptyData": "Nenhum dado encontrado para exibir.\n\nAdicione datas na aba 'Datas' dos seus relógios para preencher sua linha do tempo.",
+  "scheduleViewTitle": "Cronograma",
+  "timelinePlaceholderText": "Visualização da linha do tempo em breve.",
 
   "@_PRIVACY": {},
   "privacyPolicy": "Política de Privacidade",

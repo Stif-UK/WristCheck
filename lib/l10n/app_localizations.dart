@@ -3419,6 +3419,18 @@ abstract class AppLocalizations {
   /// **'No data was found to display.\n\nAdd dates to the \'schedule\' tab for your watches to populate your timeline.'**
   String get timelineEmptyData;
 
+  /// No description provided for @scheduleViewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleViewTitle;
+
+  /// No description provided for @timelinePlaceholderText.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeline view coming soon.'**
+  String get timelinePlaceholderText;
+
   /// No description provided for @privacyPolicy.
   ///
   /// In en, this message translates to:

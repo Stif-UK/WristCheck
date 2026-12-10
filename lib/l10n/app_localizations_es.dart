@@ -1831,6 +1831,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se encontraron datos para mostrar.\n\nAñade fechas a la pestaña \'Fechas\' de tus relojes para completar tu línea de tiempo.';
 
   @override
+  String get scheduleViewTitle => 'Programa';
+
+  @override
+  String get timelinePlaceholderText =>
+      'Vista de línea de tiempo próximamente.';
+
+  @override
   String get privacyPolicy => 'Política de Privacidad';
 
   @override

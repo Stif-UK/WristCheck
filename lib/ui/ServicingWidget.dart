@@ -1,7 +1,6 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -9,7 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/config.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
-import 'package:wristcheck/l10n/app_localizations.dart';
+import 'package:wristcheck/copy/dialogs.dart';
 import 'package:wristcheck/model/adunits.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
@@ -23,12 +22,7 @@ class ServicingWidget extends StatefulWidget {
   final wristCheckController = Get.put(WristCheckController());
 
   static void showHelpDialog(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    Get.defaultDialog(
-      title: l.helpTab,
-      barrierDismissible: true,
-      middleText: l.serviceScheduleHelpText,
-    );
+    WristCheckDialogs.getServiceScheduleHelpDialog(context: context);
   }
 
   @override
@@ -79,10 +73,6 @@ class _ServicingWidgetState extends State<ServicingWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    final buttonColor = Theme.of(context).buttonTheme.colorScheme?.primary ??
-        Theme.of(context).colorScheme.primary;
-
     return Scaffold(
       body: Obx(
         () => Column(
@@ -111,65 +101,6 @@ class _ServicingWidgetState extends State<ServicingWidget> {
                   );
                 },
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8.0, 12.0, 8.0, 25.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: buttonColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        tooltip: l.helpTab,
-                        icon: const FaIcon(
-                          FontAwesomeIcons.question,
-                          color: Colors.white,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          ServicingWidget.showHelpDialog(context);
-                          _analytics?.logEvent(name: "servicing_help_opened");
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-                const Expanded(
-                  flex: 4,
-                  child: SizedBox(width: 0),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8.0, 12.0, 8.0, 25.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: buttonColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: IconButton(
-                        tooltip: l.calendar,
-                        icon: const Icon(
-                          Icons.calendar_month_sharp,
-                          color: Colors.white,
-                        ),
-                        onPressed: () {
-                          widget.wristCheckController.updateCalendarOrService(true);
-                          _analytics?.logEvent(
-                            name: "change_cal_view",
-                            parameters: {"open_cal": true},
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 100),
           ],

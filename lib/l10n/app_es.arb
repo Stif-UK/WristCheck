@@ -614,6 +614,8 @@
   "showNextServiceDates" : "Mostrar fechas de próximo mantenimiento.",
   "showWarrantyEndDates" : "Mostrar fechas de fin de garantía.",
   "timelineEmptyData" : "No se encontraron datos para mostrar.\n\nAñade fechas a la pestaña 'Fechas' de tus relojes para completar tu línea de tiempo.",
+  "scheduleViewTitle" : "Programa",
+  "timelinePlaceholderText" : "Vista de línea de tiempo próximamente.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Política de Privacidad",

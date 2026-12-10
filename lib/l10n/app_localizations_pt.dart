@@ -1826,6 +1826,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhum dado encontrado para exibir.\n\nAdicione datas na aba \'Datas\' dos seus relógios para preencher sua linha do tempo.';
 
   @override
+  String get scheduleViewTitle => 'Cronograma';
+
+  @override
+  String get timelinePlaceholderText =>
+      'Visualização da linha do tempo em breve.';
+
+  @override
   String get privacyPolicy => 'Política de Privacidade';
 
   @override
@@ -5066,6 +5073,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get timelineEmptyData =>
       'Nenhum dado encontrado para exibir.\n\nAdicione datas na aba \'Datas\' dos seus relógios para preencher sua linha do tempo.';
+
+  @override
+  String get scheduleViewTitle => 'Cronograma';
+
+  @override
+  String get timelinePlaceholderText =>
+      'Visualização da linha do tempo em breve.';
 
   @override
   String get privacyPolicy => 'Política de Privacidade';

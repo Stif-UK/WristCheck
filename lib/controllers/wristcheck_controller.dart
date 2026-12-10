@@ -10,6 +10,7 @@ import 'package:wristcheck/api/purchase_api.dart';
 import 'package:wristcheck/boxes.dart';
 import 'package:wristcheck/config.dart';
 import 'package:wristcheck/errors/error_handling.dart';
+import 'package:wristcheck/model/enums/calendar_view_enum.dart';
 import 'package:wristcheck/model/enums/location.dart';
 import 'package:wristcheck/model/enums/navbar_alignment.dart';
 import 'package:wristcheck/model/enums/stats_enums/wr_units_enum.dart';
@@ -369,11 +370,20 @@ class WristCheckController extends GetxController {
     nullWatchMemo(nullWatch);
   }
 
+  //Determine which calendar tab view should be displayed (Calendar, Timeline, Schedule)
+  final selectedCalendarView = CalendarViewEnum.calendar.obs;
+
+  updateSelectedCalendarView(CalendarViewEnum view) {
+    selectedCalendarView(view);
+    calendarOrService(view == CalendarViewEnum.calendar);
+  }
+
   //Determine if the calendar or service schedule should be displayed
   final calendarOrService = true.obs;
 
   updateCalendarOrService(bool cal){
     calendarOrService(cal);
+    selectedCalendarView(cal ? CalendarViewEnum.calendar : CalendarViewEnum.schedule);
   }
 
   //Determine if the calendar layout is expanded (unsquashed) or squashed to fit the screen
