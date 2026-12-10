@@ -1838,6 +1838,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Vista de línea de tiempo próximamente.';
 
   @override
+  String get noWatchWornOnDay => 'No se usó ningún reloj';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'No se usaron relojes en $year.';
+  }
+
+  @override
   String get privacyPolicy => 'Política de Privacidad';
 
   @override

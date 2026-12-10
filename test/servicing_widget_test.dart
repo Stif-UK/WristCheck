@@ -15,10 +15,12 @@ import 'package:wristcheck/model/enums/calendar_view_enum.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/ServicingWidget.dart';
+import 'package:wristcheck/ui/calendar/calendar_timeline_view.dart';
 import 'package:wristcheck/ui/calendar/calendarhome.dart';
 import 'package:wristcheck/ui/calendar/schedule_view.dart';
 import 'package:wristcheck/ui/more_menu/timeline/timeline_body.dart';
 import 'package:wristcheck/ui/more_menu/timeline/wristcheck_timeline_card.dart';
+import 'package:wristcheck/ui/widgets/wrist_track_bottom_nav_bar.dart';
 import 'package:wristcheck/util/timeline_helper.dart';
 
 Watches _makeWatch({
@@ -28,13 +30,14 @@ Watches _makeWatch({
   DateTime? nextServiceDue,
   DateTime? warrantyEndDate,
   DateTime? purchaseDate,
+  List<DateTime>? wearList,
 }) {
   return Watches()
     ..manufacturer = manufacturer
     ..model = model
     ..status = status
     ..favourite = false
-    ..wearList = <DateTime>[]
+    ..wearList = wearList ?? <DateTime>[]
     ..frontImagePath = ''
     ..backImagePath = ''
     ..lumeImagePath = ''
@@ -321,11 +324,15 @@ void main() {
       );
       expect(find.byIcon(Icons.help_outline), findsNothing);
 
-      // Switch to Timeline placeholder
+      // Switch to Timeline view
       await tester.tap(find.widgetWithText(ChoiceChip, 'Timeline'));
       await tester.pumpAndSettle();
       expect(controller.selectedCalendarView.value, CalendarViewEnum.timeline);
-      expect(find.text('Timeline view coming soon.'), findsOneWidget);
+      expect(find.byType(CalendarTimelineView), findsOneWidget);
+      expect(
+        find.text('No watches worn in ${DateTime.now().year}.'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.help_outline), findsNothing);
 
       // Switch to Schedule (ServicingWidget) and verify top-right help icon
@@ -355,6 +362,291 @@ void main() {
         find.textContaining('This page allows you to view a schedule of tracked service dates'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('CalendarTimelineView', () {
+    test('buildTimelineData limits past days to earliest recorded wear and excludes future days', () {
+      final now = DateTime(2026, 12, 10, 14, 0);
+      final omega = _makeWatch(
+        manufacturer: 'Omega',
+        model: 'Seamaster',
+        wearList: [
+          DateTime(2026, 12, 7, 9, 0),
+          DateTime(2026, 12, 10, 8, 30),
+          DateTime(2026, 12, 10, 11, 0), // duplicate same watch on same day
+          DateTime(2026, 12, 15, 9, 0), // future date ignored
+        ],
+      );
+      final rolex = _makeWatch(
+        manufacturer: 'Rolex',
+        model: 'Explorer',
+        wearList: [
+          DateTime(2026, 12, 9, 10, 0),
+          DateTime(2026, 12, 10, 12, 0),
+        ],
+      );
+
+      final data = CalendarTimelineView.buildTimelineData(
+        watches: [omega, rolex],
+        selectedYear: 2026,
+        nowOverride: now,
+      );
+
+      expect(data.availableYears, [2026]);
+      expect(data.selectedYear, 2026);
+      // Only Dec 7, Dec 8 (missed), Dec 9, Dec 10 (today)
+      expect(data.days.map((d) => d.date).toList(), [
+        DateTime(2026, 12, 7),
+        DateTime(2026, 12, 8),
+        DateTime(2026, 12, 9),
+        DateTime(2026, 12, 10),
+      ]);
+      expect(data.days[0].watches.map((w) => w.model), ['Seamaster']);
+      expect(data.days[1].watches, isEmpty);
+      expect(data.days[2].watches.map((w) => w.model), ['Explorer']);
+      expect(data.days[3].watches.map((w) => w.model), ['Seamaster', 'Explorer']);
+    });
+
+    testWidgets('shows year selector, day/date header, missed day placeholder, and stacked multi-watch card',
+        (tester) async {
+      final now = DateTime(2026, 12, 10, 15, 0);
+      await Hive.box<Watches>('WatchBox').addAll([
+        _makeWatch(
+          manufacturer: 'Omega',
+          model: 'Seamaster',
+          wearList: [
+            DateTime(2025, 12, 30, 9, 0),
+            DateTime(2026, 12, 8, 9, 0),
+            DateTime(2026, 12, 10, 8, 0),
+          ],
+        ),
+        _makeWatch(
+          manufacturer: 'Rolex',
+          model: 'Explorer',
+          wearList: [
+            DateTime(2026, 12, 10, 12, 0),
+          ],
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: CalendarTimelineView(nowOverride: now),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Starts on today (Dec 10, 2026 — Thursday) with 2 watches stacked
+      expect(find.text('2026'), findsOneWidget);
+      expect(find.text('Thursday'), findsOneWidget);
+      expect(find.text('Dec 10, 2026'), findsOneWidget);
+      expect(find.text('2 watches'), findsOneWidget);
+      expect(find.text('Omega Seamaster · Rolex Explorer'), findsOneWidget);
+
+      // Tapping stacked card opens bottom sheet listing both watches
+      await tester.tap(find.text('2 watches'));
+      await tester.pumpAndSettle();
+      expect(find.text('Watches worn (2)'), findsOneWidget);
+      expect(find.text('Omega Seamaster'), findsOneWidget);
+      expect(find.text('Rolex Explorer'), findsOneWidget);
+
+      // Close bottom sheet
+      Navigator.of(tester.element(find.text('Watches worn (2)'))).pop();
+      await tester.pumpAndSettle();
+
+      // Swipe back to Dec 9, 2026 (missed day)
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Wednesday'), findsOneWidget);
+      expect(find.text('Dec 9, 2026'), findsOneWidget);
+      expect(find.text('No watch worn'), findsOneWidget);
+
+      // Swipe back to Dec 8, 2026 (single watch)
+      await tester.drag(find.byType(PageView), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Tuesday'), findsOneWidget);
+      expect(find.text('Dec 8, 2026'), findsOneWidget);
+      expect(find.text('Omega Seamaster'), findsOneWidget);
+
+      // Switch to 2025 using chevronLeft
+      await tester.tap(find.byTooltip('2025'));
+      await tester.pumpAndSettle();
+      expect(find.text('2025'), findsOneWidget);
+      expect(find.text('Wednesday'), findsOneWidget);
+      expect(find.text('Dec 31, 2025'), findsOneWidget);
+      expect(find.text('No watch worn'), findsOneWidget);
+    });
+
+    testWidgets('shows empty message when selected year has no recorded wears',
+        (tester) async {
+      final now = DateTime(2026, 12, 10, 15, 0);
+      await Hive.box<Watches>('WatchBox').add(
+        _makeWatch(
+          manufacturer: 'Tudor',
+          model: 'Pelagos',
+          wearList: [
+            DateTime(2024, 6, 15, 9, 0),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: CalendarTimelineView(nowOverride: now),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 2026 has no wears -> empty message shown, but user can step back to 2024
+      expect(find.text('2026'), findsOneWidget);
+      expect(find.text('No watches worn in 2026.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('2025'));
+      await tester.pumpAndSettle();
+      expect(find.text('No watches worn in 2025.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('2024'));
+      await tester.pumpAndSettle();
+      expect(find.text('2024'), findsOneWidget);
+      expect(find.text('Tuesday'), findsOneWidget);
+      expect(find.text('Dec 31, 2024'), findsOneWidget);
+
+      // No dropdown arrow is rendered, while tapping the year still opens the dropdown menu
+      expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
+      await tester.tap(find.text('2024'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2026').last);
+      await tester.pumpAndSettle();
+      expect(find.text('No watches worn in 2026.'), findsOneWidget);
+    });
+
+    testWidgets('loose carousel physics allow a fast swipe to spin across multiple days before settling',
+        (tester) async {
+      final now = DateTime(2026, 12, 20, 12, 0);
+      await Hive.box<Watches>('WatchBox').add(
+        _makeWatch(
+          manufacturer: 'Omega',
+          model: 'Speedmaster',
+          wearList: [
+            DateTime(2026, 12, 1, 9, 0),
+            DateTime(2026, 12, 20, 9, 0),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: CalendarTimelineView(nowOverride: now),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Starts on Dec 20, 2026
+      expect(find.text('Dec 20, 2026'), findsOneWidget);
+      expect(find.byType(Slider), findsOneWidget);
+      expect(find.text('Dec 1'), findsOneWidget);
+      expect(find.text('Dec 20'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(Slider)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(PageView)).dy - 40),
+      );
+
+      final pageView = tester.widget<PageView>(find.byType(PageView));
+      final controller = pageView.controller!;
+      expect(controller.page?.round(), 19);
+
+      // Fling backward (left-to-right) strongly and ensure it coasts past 2+ days
+      await tester.fling(find.byType(PageView), const Offset(500, 0), 3000);
+      await tester.pumpAndSettle();
+
+      final settledPage = controller.page!.round();
+      expect(settledPage, lessThan(17));
+      // Verify it settled squarely on a whole page index
+      expect((controller.page! - settledPage).abs(), lessThan(0.01));
+
+      // Scrubbing the slider all the way left jumps back to the earliest day (Dec 1, 2026)
+      await tester.drag(find.byType(Slider), const Offset(-800, 0));
+      await tester.pumpAndSettle();
+      expect(controller.page?.round(), 0);
+      expect(find.text('Dec 1, 2026'), findsOneWidget);
+    });
+
+    testWidgets('scrubber labels clear floating bottom navbar on iPhone-sized viewport',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(402, 874));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final now = DateTime(2026, 12, 31, 12, 0);
+      await Hive.box<Watches>('WatchBox').add(
+        _makeWatch(
+          manufacturer: 'Rolex',
+          model: 'Submariner',
+          wearList: [
+            DateTime(2026, 1, 1, 9, 0),
+            DateTime(2026, 12, 31, 9, 0),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(402, 874),
+            padding: EdgeInsets.only(top: 62, bottom: 34),
+            viewPadding: EdgeInsets.only(top: 62, bottom: 34),
+          ),
+          child: GetMaterialApp(
+            useInheritedMediaQuery: true,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('en'),
+            home: Scaffold(
+              extendBody: true,
+              appBar: AppBar(title: const Text('WristTrack')),
+              body: SafeArea(
+                top: false,
+                bottom: false,
+                child: CalendarTimelineView(nowOverride: now),
+              ),
+              bottomNavigationBar: WristTrackBottomNavBar(
+                currentIndex: 2,
+                onTap: (_) {},
+                items: const [
+                  BottomNavigationBarItem(icon: Icon(Icons.watch), label: 'Collection'),
+                  BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Stats'),
+                  BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: 'Calendar'),
+                  BottomNavigationBarItem(icon: Icon(Icons.access_time), label: 'Time'),
+                  BottomNavigationBarItem(icon: Icon(Icons.chevron_right), label: 'More'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final jan1Bottom = tester.getBottomLeft(find.text('Jan 1')).dy;
+      final dec31Bottom = tester.getBottomLeft(find.text('Dec 31')).dy;
+      final navBarTop = tester.getTopLeft(find.byType(WristTrackBottomNavBar)).dy;
+
+      expect(jan1Bottom, lessThan(navBarTop));
+      expect(dec31Bottom, lessThan(navBarTop));
     });
   });
 }

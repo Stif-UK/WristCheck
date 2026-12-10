@@ -1828,6 +1828,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get timelinePlaceholderText => 'Vista cronologia in arrivo.';
 
   @override
+  String get noWatchWornOnDay => 'Nessun orologio indossato';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Nessun orologio indossato nel $year.';
+  }
+
+  @override
   String get privacyPolicy => 'Informativa sulla Privacy';
 
   @override

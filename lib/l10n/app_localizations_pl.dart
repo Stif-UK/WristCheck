@@ -1834,6 +1834,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get timelinePlaceholderText => 'Widok osi czasu już wkrótce.';
 
   @override
+  String get noWatchWornOnDay => 'Nie noszono zegarka';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Nie noszono zegarków w $year roku.';
+  }
+
+  @override
   String get privacyPolicy => 'Polityka prywatności';
 
   @override

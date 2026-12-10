@@ -3431,6 +3431,18 @@ abstract class AppLocalizations {
   /// **'Timeline view coming soon.'**
   String get timelinePlaceholderText;
 
+  /// No description provided for @noWatchWornOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No watch worn'**
+  String get noWatchWornOnDay;
+
+  /// Empty state shown on the calendar timeline tab when no watches were worn in the selected year
+  ///
+  /// In en, this message translates to:
+  /// **'No watches worn in {year}.'**
+  String noWatchesWornInYear(int year);
+
   /// No description provided for @privacyPolicy.
   ///
   /// In en, this message translates to:

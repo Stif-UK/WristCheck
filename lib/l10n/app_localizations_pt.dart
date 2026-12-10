@@ -1833,6 +1833,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Visualização da linha do tempo em breve.';
 
   @override
+  String get noWatchWornOnDay => 'Nenhum relógio usado';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Nenhum relógio usado em $year.';
+  }
+
+  @override
   String get privacyPolicy => 'Política de Privacidade';
 
   @override
@@ -5080,6 +5088,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get timelinePlaceholderText =>
       'Visualização da linha do tempo em breve.';
+
+  @override
+  String get noWatchWornOnDay => 'Nenhum relógio usado';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Nenhum relógio usado em $year.';
+  }
 
   @override
   String get privacyPolicy => 'Política de Privacidade';

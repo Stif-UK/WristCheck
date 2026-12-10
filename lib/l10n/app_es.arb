@@ -616,6 +616,8 @@
   "timelineEmptyData" : "No se encontraron datos para mostrar.\n\nAñade fechas a la pestaña 'Fechas' de tus relojes para completar tu línea de tiempo.",
   "scheduleViewTitle" : "Programa",
   "timelinePlaceholderText" : "Vista de línea de tiempo próximamente.",
+  "noWatchWornOnDay" : "No se usó ningún reloj",
+  "noWatchesWornInYear" : "No se usaron relojes en {year}.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Política de Privacidad",

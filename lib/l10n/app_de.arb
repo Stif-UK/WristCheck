@@ -616,6 +616,8 @@
   "timelineEmptyData" : "Es wurden keine Daten zur Anzeige gefunden.\n\nFüge Termine im Reiter 'Termine' deiner Uhren hinzu, um deine Timeline zu füllen.",
   "scheduleViewTitle" : "Zeitplan",
   "timelinePlaceholderText" : "Timeline-Ansicht folgt in Kürze.",
+  "noWatchWornOnDay" : "Keine Uhr getragen",
+  "noWatchesWornInYear" : "Im Jahr {year} wurden keine Uhren getragen.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Datenschutzerklärung",

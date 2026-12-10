@@ -616,6 +616,8 @@
   "timelineEmptyData" : "Данные для отображения не найдены.\n\nДобавьте даты во вкладку «Даты» в карточках ваших часов, чтобы заполнить хронику.",
   "scheduleViewTitle" : "График",
   "timelinePlaceholderText" : "Представление хроники скоро появится.",
+  "noWatchWornOnDay" : "Часы не надевались",
+  "noWatchesWornInYear" : "В {year} году часы не надевались.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Политика конфиденциальности",

@@ -615,6 +615,8 @@
   "timelineEmptyData": "Nie znaleziono danych do wyświetlenia.\n\nDodaj daty w zakładce 'Daty' swoich zegarków, aby wypełnić oś czasu.",
   "scheduleViewTitle": "Harmonogram",
   "timelinePlaceholderText": "Widok osi czasu już wkrótce.",
+  "noWatchWornOnDay": "Nie noszono zegarka",
+  "noWatchesWornInYear": "Nie noszono zegarków w {year} roku.",
 
   "@_PRIVACY": {},
   "privacyPolicy": "Polityka prywatności",

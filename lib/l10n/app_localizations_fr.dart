@@ -1846,6 +1846,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get timelinePlaceholderText => 'Vue chronologique bientôt disponible.';
 
   @override
+  String get noWatchWornOnDay => 'Aucune montre portée';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Aucune montre portée en $year.';
+  }
+
+  @override
   String get privacyPolicy => 'Politique de confidentialité';
 
   @override

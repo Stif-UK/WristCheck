@@ -615,6 +615,8 @@
   "timelineEmptyData": "Nenhum dado encontrado para exibir.\n\nAdicione datas na aba 'Datas' dos seus relógios para preencher sua linha do tempo.",
   "scheduleViewTitle": "Cronograma",
   "timelinePlaceholderText": "Visualização da linha do tempo em breve.",
+  "noWatchWornOnDay": "Nenhum relógio usado",
+  "noWatchesWornInYear": "Nenhum relógio usado em {year}.",
 
   "@_PRIVACY": {},
   "privacyPolicy": "Política de Privacidade",

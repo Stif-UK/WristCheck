@@ -622,6 +622,16 @@
   "timelineEmptyData" : "No data was found to display.\n\nAdd dates to the 'schedule' tab for your watches to populate your timeline.",
   "scheduleViewTitle" : "Schedule",
   "timelinePlaceholderText" : "Timeline view coming soon.",
+  "noWatchWornOnDay" : "No watch worn",
+  "noWatchesWornInYear" : "No watches worn in {year}.",
+  "@noWatchesWornInYear" : {
+    "description": "Empty state shown on the calendar timeline tab when no watches were worn in the selected year",
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Privacy Policy",

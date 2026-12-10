@@ -1848,6 +1848,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get timelinePlaceholderText => 'Zobrazení časové osy již brzy.';
 
   @override
+  String get noWatchWornOnDay => 'Žádné hodinky nebyly nošeny';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'V roce $year nebyly nošeny žádné hodinky.';
+  }
+
+  @override
   String get privacyPolicy => 'Zásady ochrany osobních údajů';
 
   @override

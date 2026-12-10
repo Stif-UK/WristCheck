@@ -1855,6 +1855,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get timelinePlaceholderText => 'Представление хроники скоро появится.';
 
   @override
+  String get noWatchWornOnDay => 'Часы не надевались';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'В $year году часы не надевались.';
+  }
+
+  @override
   String get privacyPolicy => 'Политика конфиденциальности';
 
   @override

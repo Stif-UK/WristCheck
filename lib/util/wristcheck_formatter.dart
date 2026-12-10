@@ -32,6 +32,12 @@ class WristCheckFormatter{
     return returnString;
   }
 
+  static String getFormattedShortMonthDay(DateTime date){
+    final langController = Get.put(LanguageController());
+    final DateFormat formatter = DateFormat('MMMd', langController.language.value.toString());
+    return formatter.format(date);
+  }
+
   static String getFormattedLongDate(DateTime date){
     final langController = Get.put(LanguageController());
     final DateFormat formatter = DateFormat('MMMM', langController.language.value.toString());

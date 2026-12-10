@@ -1819,6 +1819,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelinePlaceholderText => 'Timeline view coming soon.';
 
   @override
+  String get noWatchWornOnDay => 'No watch worn';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'No watches worn in $year.';
+  }
+
+  @override
   String get privacyPolicy => 'Privacy Policy';
 
   @override

@@ -619,6 +619,8 @@
   "timelineEmptyData" : "Nessun dato trovato da visualizzare.\n\nAggiungi le date nella scheda 'date' dei tuoi orologi per popolare la cronologia.",
   "scheduleViewTitle" : "Programma",
   "timelinePlaceholderText" : "Vista cronologia in arrivo.",
+  "noWatchWornOnDay" : "Nessun orologio indossato",
+  "noWatchesWornInYear" : "Nessun orologio indossato nel {year}.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Informativa sulla Privacy",

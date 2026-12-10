@@ -1846,6 +1846,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get timelinePlaceholderText => 'Timeline-Ansicht folgt in Kürze.';
 
   @override
+  String get noWatchWornOnDay => 'Keine Uhr getragen';
+
+  @override
+  String noWatchesWornInYear(int year) {
+    return 'Im Jahr $year wurden keine Uhren getragen.';
+  }
+
+  @override
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override

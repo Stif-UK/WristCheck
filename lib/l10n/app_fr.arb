@@ -615,6 +615,8 @@
   "timelineEmptyData" : "Aucune donnée n'a été trouvée pour l'affichage.\n\nAjoutez des dates dans l'onglet 'Dates' de vos montres pour remplir votre chronologie.",
   "scheduleViewTitle" : "Programme",
   "timelinePlaceholderText" : "Vue chronologique bientôt disponible.",
+  "noWatchWornOnDay" : "Aucune montre portée",
+  "noWatchesWornInYear" : "Aucune montre portée en {year}.",
 
   "@_PRIVACY" : {},
   "privacyPolicy" : "Politique de confidentialité",
