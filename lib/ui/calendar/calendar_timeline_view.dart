@@ -316,52 +316,59 @@ class _CalendarTimelineViewState extends State<CalendarTimelineView> {
                           final PageController controller =
                               _ensurePageController(data.days.length, viewportFraction);
 
-                          return Column(
+                          return Stack(
+                            clipBehavior: Clip.none,
                             children: [
-                              Expanded(
-                                child: PageView.builder(
-                                  controller: controller,
-                                  pageSnapping: false,
-                                  physics: const _LooseCarouselScrollPhysics(
-                                    parent: BouncingScrollPhysics(),
-                                  ),
-                                  itemCount: data.days.length,
-                                  onPageChanged: (index) {
-                                    if (!mounted || _isScrubbing || _currentPageIndex == index) {
-                                      return;
-                                    }
-                                    setState(() {
-                                      _currentPageIndex = index;
-                                    });
-                                  },
-                                  itemBuilder: (context, index) {
-                                    final entry = data.days[index];
-                                    final bool isHighlighted = index == safeIndex;
-                                    return Center(
-                                      child: AnimatedScale(
-                                        scale: isHighlighted ? 1.0 : 0.90,
-                                        duration: const Duration(milliseconds: 180),
-                                        curve: Curves.easeOut,
-                                        child: AnimatedOpacity(
-                                          opacity: isHighlighted ? 1.0 : 0.65,
-                                          duration: const Duration(milliseconds: 180),
-                                          child: _TimelineDayCard(
-                                            entry: entry,
-                                            cardDimension: cardDimension,
-                                            onOpenWatch: (watch) {
-                                              Get.to(() => WatchView(currentWatch: watch));
-                                            },
-                                            onShowMultipleWatches: () =>
-                                                _showMultiWatchSheet(context, entry),
-                                          ),
-                                        ),
+                              Column(
+                                children: [
+                                  Expanded(
+                                    child: PageView.builder(
+                                      controller: controller,
+                                      pageSnapping: false,
+                                      physics: const _LooseCarouselScrollPhysics(
+                                        parent: BouncingScrollPhysics(),
                                       ),
-                                    );
-                                  },
-                                ),
+                                      itemCount: data.days.length,
+                                      onPageChanged: (index) {
+                                        if (!mounted || _isScrubbing || _currentPageIndex == index) {
+                                          return;
+                                        }
+                                        setState(() {
+                                          _currentPageIndex = index;
+                                        });
+                                      },
+                                      itemBuilder: (context, index) {
+                                        final entry = data.days[index];
+                                        final bool isHighlighted = index == safeIndex;
+                                        return Center(
+                                          child: AnimatedScale(
+                                            scale: isHighlighted ? 1.0 : 0.90,
+                                            duration: const Duration(milliseconds: 180),
+                                            curve: Curves.easeOut,
+                                            child: AnimatedOpacity(
+                                              opacity: isHighlighted ? 1.0 : 0.65,
+                                              duration: const Duration(milliseconds: 180),
+                                              child: _TimelineDayCard(
+                                                entry: entry,
+                                                cardDimension: cardDimension,
+                                                onOpenWatch: (watch) {
+                                                  Get.to(() => WatchView(currentWatch: watch));
+                                                },
+                                                onShowMultipleWatches: () =>
+                                                    _showMultiWatchSheet(context, entry),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  if (showScrubber)
+                                    _buildTimelineScrubber(context, data, controller),
+                                ],
                               ),
-                              if (showScrubber)
-                                _buildTimelineScrubber(context, data, controller),
+                              if (showScrubber && _isScrubbing)
+                                _buildFloatingScrubberMonthLabel(context, data),
                             ],
                           );
                         },
@@ -598,6 +605,47 @@ class _CalendarTimelineViewState extends State<CalendarTimelineView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingScrubberMonthLabel(
+    BuildContext context,
+    CalendarTimelineData data,
+  ) {
+    final double maxIndex = (data.days.length - 1).toDouble();
+    final double clampedValue = _scrubValue.clamp(0.0, maxIndex);
+    final int dayIndex = clampedValue.round().clamp(0, data.days.length - 1);
+    final double fraction = maxIndex > 0 ? (clampedValue / maxIndex) : 0.0;
+    final String monthLabel = WristCheckFormatter.getFormattedShortMonth(
+      data.days[dayIndex].date,
+    );
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
+    return Positioned(
+      left: 16.0,
+      right: 16.0,
+      bottom: 58.0,
+      child: IgnorePointer(
+        child: Align(
+          alignment: Alignment((fraction * 2.0) - 1.0, 1.0),
+          child: Material(
+            key: const ValueKey('timeline_scrubber_month_label'),
+            elevation: 4,
+            borderRadius: BorderRadius.circular(16),
+            color: colorScheme.inverseSurface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+              child: Text(
+                monthLabel,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colorScheme.onInverseSurface,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

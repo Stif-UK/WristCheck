@@ -648,5 +648,74 @@ void main() {
       expect(jan1Bottom, lessThan(navBarTop));
       expect(dec31Bottom, lessThan(navBarTop));
     });
+
+    testWidgets('scrubber shows floating month label above track while scrubbing',
+        (tester) async {
+      final now = DateTime(2026, 12, 31, 12, 0);
+      await Hive.box<Watches>('WatchBox').add(
+        _makeWatch(
+          manufacturer: 'Rolex',
+          model: 'Submariner',
+          wearList: [
+            DateTime(2026, 1, 1, 9, 0),
+            DateTime(2026, 12, 31, 9, 0),
+          ],
+        ),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: CalendarTimelineView(nowOverride: now),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const labelKey = ValueKey('timeline_scrubber_month_label');
+      expect(find.byKey(labelKey), findsNothing);
+
+      final sliderRect = tester.getRect(find.byType(Slider));
+      // Start dragging from near the right end (Dec 31)
+      final gesture = await tester.startGesture(
+        Offset(sliderRect.right - 20, sliderRect.center.dy),
+      );
+      await tester.pump();
+      expect(find.byKey(labelKey), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(labelKey), matching: find.text('Dec')),
+        findsOneWidget,
+      );
+      expect(
+        tester.getBottomLeft(find.byKey(labelKey)).dy,
+        lessThan(sliderRect.top),
+      );
+
+      // Drag toward the first quarter of the year (~Feb/Mar)
+      await gesture.moveTo(Offset(sliderRect.left + sliderRect.width * 0.22, sliderRect.center.dy));
+      await tester.pump();
+      expect(find.byKey(labelKey), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(labelKey), matching: find.text('Mar')),
+        findsOneWidget,
+      );
+
+      // Drag all the way to the start (Jan)
+      await gesture.moveTo(Offset(sliderRect.left, sliderRect.center.dy));
+      await tester.pump();
+      expect(
+        find.descendant(of: find.byKey(labelKey), matching: find.text('Jan')),
+        findsOneWidget,
+      );
+
+      // Releasing hides the floating month label
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byKey(labelKey), findsNothing);
+      expect(find.text('Jan 1, 2026'), findsOneWidget);
+    });
   });
 }
