@@ -1306,15 +1306,36 @@
   "aiOrUpgradeToProText": "...or upgrade to WristTrack Pro for unlimited free searches",
   "aiOfflineManualFallbackTitle": "Offline Mode",
   "aiOfflineManualFallbackMessage": "AI Watch Search requires an internet connection. Opening manual entry.",
-  "aiCreditsInfoTitle": "Why AI Search Uses Credits",
+  "aiCreditsInfoTitle": "Why WristTrack Uses AI Credits",
   "aiCreditsInfoButtonLabel": "Why credits?",
-  "aiCreditsInfoBody": "AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack's core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.",
+  "aiCreditsInfoBody": "AI features send queries to an AI model to look up watch specs or give insights into your wear data, which carries a per-use server cost. Earning and banking credits is the fairest way to share that cost amongst users.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack's core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited access to AI features with no ads.",
   "@aiCreditsInfoBody": {
     "placeholders": {
       "max": { "type": "int" }
     }
   },
   "aiCreditsInfoGotItButton": "Got it",
+  "aiCreditWalletTitle": "AI Credit Wallet",
+  "aiCreditWalletBankFullNotice": "Your credit bank is full ({max} / {max}). Spend credits on any AI feature to make room for more.",
+  "@aiCreditWalletBankFullNotice": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "aiCreditWalletEarnAnytimeTitle": "Earn Credits Anytime",
+  "aiCreditWalletEarnAnytimeBody": "Watch a short rewarded ad whenever you like to top up your wallet — up to {max} credits.",
+  "@aiCreditWalletEarnAnytimeBody": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "aiCreditWalletSyncTitle": "Follows You Between Devices",
+  "aiCreditWalletSyncSignedInBody": "You're signed in — your credit balance is linked to your WristTrack account and follows you across devices.",
+  "aiCreditWalletSyncGuestBody": "Sign in to a WristTrack account so your AI credits follow you between devices.",
+  "aiCreditWalletSignInButton": "Sign In / Account",
+  "aiCreditWalletFeaturesTitle": "Use Across AI Features",
+  "aiCreditWalletFeaturesBody": "Redeem your credits for any AI-powered feature in WristTrack, such as identifying a watch by image search or getting insights into your data",
+  "aiCreditWalletRefreshTooltip": "Refresh balance",
   "firstSyncAlertTitle": "Initial Cloud Sync",
   "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
   "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",

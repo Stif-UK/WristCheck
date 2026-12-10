@@ -3189,18 +3189,58 @@ class AppLocalizationsPt extends AppLocalizations {
       'AI Watch Search requires an internet connection. Opening manual entry.';
 
   @override
-  String get aiCreditsInfoTitle => 'Why AI Search Uses Credits';
+  String get aiCreditsInfoTitle => 'Why WristTrack Uses AI Credits';
 
   @override
   String get aiCreditsInfoButtonLabel => 'Why credits?';
 
   @override
   String aiCreditsInfoBody(int max) {
-    return 'AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to $max credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.';
+    return 'AI features send queries to an AI model to look up watch specs or give insights into your wear data, which carries a per-use server cost. Earning and banking credits is the fairest way to share that cost amongst users.\n\n• Free users can bank up to $max credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited access to AI features with no ads.';
   }
 
   @override
   String get aiCreditsInfoGotItButton => 'Got it';
+
+  @override
+  String get aiCreditWalletTitle => 'AI Credit Wallet';
+
+  @override
+  String aiCreditWalletBankFullNotice(int max) {
+    return 'Your credit bank is full ($max / $max). Spend credits on any AI feature to make room for more.';
+  }
+
+  @override
+  String get aiCreditWalletEarnAnytimeTitle => 'Earn Credits Anytime';
+
+  @override
+  String aiCreditWalletEarnAnytimeBody(int max) {
+    return 'Watch a short rewarded ad whenever you like to top up your wallet — up to $max credits.';
+  }
+
+  @override
+  String get aiCreditWalletSyncTitle => 'Follows You Between Devices';
+
+  @override
+  String get aiCreditWalletSyncSignedInBody =>
+      'You\'re signed in — your credit balance is linked to your WristTrack account and follows you across devices.';
+
+  @override
+  String get aiCreditWalletSyncGuestBody =>
+      'Sign in to a WristTrack account so your AI credits follow you between devices.';
+
+  @override
+  String get aiCreditWalletSignInButton => 'Sign In / Account';
+
+  @override
+  String get aiCreditWalletFeaturesTitle => 'Use Across AI Features';
+
+  @override
+  String get aiCreditWalletFeaturesBody =>
+      'Redeem your credits for any AI-powered feature in WristTrack, such as identifying a watch by image search or getting insights into your data';
+
+  @override
+  String get aiCreditWalletRefreshTooltip => 'Refresh balance';
 
   @override
   String get firstSyncAlertTitle => 'Sincronização Inicial na Nuvem';

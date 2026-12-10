@@ -61,7 +61,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "de": [
@@ -126,7 +137,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "es": [
@@ -192,7 +214,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "fr": [
@@ -257,7 +290,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "it": [
@@ -322,7 +366,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "pl": [
@@ -377,7 +432,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "pt": [
@@ -432,7 +498,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "pt_BR": [
@@ -487,7 +564,18 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ],
 
   "ru": [
@@ -552,6 +640,17 @@
     "aiCreditsInfoTitle",
     "aiCreditsInfoButtonLabel",
     "aiCreditsInfoBody",
-    "aiCreditsInfoGotItButton"
+    "aiCreditsInfoGotItButton",
+    "aiCreditWalletTitle",
+    "aiCreditWalletBankFullNotice",
+    "aiCreditWalletEarnAnytimeTitle",
+    "aiCreditWalletEarnAnytimeBody",
+    "aiCreditWalletSyncTitle",
+    "aiCreditWalletSyncSignedInBody",
+    "aiCreditWalletSyncGuestBody",
+    "aiCreditWalletSignInButton",
+    "aiCreditWalletFeaturesTitle",
+    "aiCreditWalletFeaturesBody",
+    "aiCreditWalletRefreshTooltip"
   ]
 }

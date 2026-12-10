@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:wristcheck/api/purchase_api.dart';
 import 'package:wristcheck/config.dart';
+import 'package:wristcheck/controllers/ai_credit_controller.dart';
 import 'package:wristcheck/controllers/filter_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
@@ -164,6 +166,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
       StartupChecksUtil.runStartupChecks(context);
       if (mounted) {
         FirstSyncDialogHelper.maybeShowFirstSyncDialog(context);
+        _refreshAiWalletBalanceInBackground();
       }
     });
 
@@ -389,6 +392,9 @@ class _WristCheckHomeState extends State<WristCheckHome> {
       drawer: WatchHomeDrawer(),
       onDrawerChanged: (isOpen){
         widget.wristCheckController.updateIsDrawerOpen(isOpen);
+        if (isOpen) {
+          _refreshAiWalletBalanceInBackground();
+        }
       },
 
       //hide FAB except on collection screen
@@ -419,6 +425,17 @@ class _WristCheckHomeState extends State<WristCheckHome> {
   void dispose() {
     _firstSyncAlertWorker?.dispose();
     super.dispose();
+  }
+
+  void _refreshAiWalletBalanceInBackground() {
+    if (widget.wristCheckController.isAppPro.value ||
+        !widget.wristCheckController.isAiWatchSearchAvailable) {
+      return;
+    }
+    final aiCreditController = Get.isRegistered<AiCreditController>()
+        ? Get.find<AiCreditController>()
+        : Get.put(AiCreditController());
+    unawaited(aiCreditController.refreshBalance(createAnonymousIfMissing: false));
   }
 
   void onSettingsPressed() {

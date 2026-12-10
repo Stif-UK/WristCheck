@@ -49,6 +49,56 @@ class AiWatchSearchSheet extends StatefulWidget {
   final VoidCallback? onEnterManually;
   final VoidCallback? onUpgradeToPro;
 
+  static Future<void> showCreditsInfoDialog(
+    BuildContext context, {
+    required int maxBank,
+    required VoidCallback onUpgradeToPro,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await FirebaseAnalytics.instance.logEvent(name: 'ai_credits_info_opened');
+    } catch (_) {}
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(l10n.aiCreditsInfoTitle),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l10n.cancel,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            l10n.aiCreditsInfoBody(maxBank),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.aiCreditsInfoGotItButton),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              onUpgradeToPro();
+            },
+            icon: const Icon(Icons.star, color: Colors.amber),
+            label: Text(l10n.aiUpgradeToProButton),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   State<AiWatchSearchSheet> createState() => _AiWatchSearchSheetState();
 }
@@ -319,46 +369,10 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
   }
 
   Future<void> _showCreditsInfoDialog() async {
-    final l10n = AppLocalizations.of(context)!;
-    await _logEvent('ai_credits_info_opened');
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        titlePadding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(l10n.aiCreditsInfoTitle),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: l10n.cancel,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Text(
-            l10n.aiCreditsInfoBody(_creditController.maxBank),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.aiCreditsInfoGotItButton),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _openUpgradeToPro();
-            },
-            icon: const Icon(Icons.star, color: Colors.amber),
-            label: Text(l10n.aiUpgradeToProButton),
-          ),
-        ],
-      ),
+    await AiWatchSearchSheet.showCreditsInfoDialog(
+      context,
+      maxBank: _creditController.maxBank,
+      onUpgradeToPro: _openUpgradeToPro,
     );
   }
 

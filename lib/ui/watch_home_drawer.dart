@@ -4,8 +4,10 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:wristcheck/config.dart';
+import 'package:wristcheck/controllers/ai_credit_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/l10n/app_localizations.dart';
+import 'package:wristcheck/ui/search/ai_credit_wallet_page.dart';
 import 'package:wristcheck/ui/settings/SettingsPage.dart';
 import 'package:wristcheck/ui/AboutApp.dart';
 import 'package:wristcheck/ui/appdata/datalinks.dart';
@@ -15,15 +17,35 @@ import 'package:wristcheck/ui/widgets/animations/wt_banner_icon.dart';
 import 'package:wristcheck/util/general_helper.dart';
 
 class WatchHomeDrawer extends StatelessWidget {
-  WatchHomeDrawer({Key? key}) : super(key: key);
+  WatchHomeDrawer({
+    Key? key,
+    this.skipWalletBackendInit = false,
+  }) : super(key: key);
+
+  final bool skipWalletBackendInit;
   final wristCheckController = Get.put(WristCheckController());
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+
+  void _logEvent(String name, [Map<String, Object>? params]) {
+    try {
+      FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true);
+      FirebaseAnalytics.instance.logEvent(name: name, parameters: params);
+    } catch (_) {}
+  }
+
+  void _logScreenView() {
+    try {
+      FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true);
+      FirebaseAnalytics.instance.logScreenView(screenName: "watch_home_drawer");
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final InAppReview inAppReview = InAppReview.instance;
-    analytics.setAnalyticsCollectionEnabled(true);
-    analytics.logScreenView(screenName: "watch_home_drawer");
+    final aiCreditController = Get.isRegistered<AiCreditController>()
+        ? Get.find<AiCreditController>()
+        : Get.put(AiCreditController());
+    _logScreenView();
 
     return Drawer(
       child: ListView(
@@ -44,6 +66,51 @@ class WatchHomeDrawer extends StatelessWidget {
                     ),
 
           const Divider(thickness: 2,),
+          Obx(() {
+            if (wristCheckController.isAppPro.value ||
+                !wristCheckController.isAiWatchSearchAvailable) {
+              return const SizedBox.shrink();
+            }
+            final balance = aiCreditController.balance.value;
+            final maxBank = aiCreditController.maxBank;
+            final isLoading = aiCreditController.isLoadingBalance.value;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const FaIcon(
+                    FontAwesomeIcons.coins,
+                    color: Colors.amber,
+                    size: 20,
+                  ),
+                  title: Text(AppLocalizations.of(context)!.aiCreditWalletTitle),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.aiCreditBalanceLabel(
+                      balance,
+                      maxBank,
+                    ),
+                  ),
+                  trailing: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Get.to(
+                      () => AiCreditWalletPage(
+                        skipBackendInit: skipWalletBackendInit,
+                      ),
+                    );
+                  },
+                ),
+                const Divider(thickness: 2),
+              ],
+            );
+          }),
           ListTile(
             trailing: const Icon(Icons.settings),
             title: Text(AppLocalizations.of(context)!.settings),
@@ -81,7 +148,7 @@ class WatchHomeDrawer extends StatelessWidget {
             trailing: const Icon(Icons.rate_review_outlined),
               title: Text(AppLocalizations.of(context)!.review),
             onTap: () async {
-              await analytics.logEvent(name: "manual_app_review");
+              _logEvent("manual_app_review");
               inAppReview.openStoreListing(
                   appStoreId: "1642718252"
               );
@@ -101,10 +168,9 @@ class WatchHomeDrawer extends StatelessWidget {
             trailing: const FaIcon(FontAwesomeIcons.instagram),
             title: Text(AppLocalizations.of(context)!.follow),
             onTap: () async {
-              analytics.logEvent(name: "social_link_clicked",
-                  parameters: {
-                    "social_link" : "instagram"
-                  });
+              _logEvent("social_link_clicked", {
+                "social_link": "instagram",
+              });
               await GeneralHelper.launchInstagram();
             },
           ),
@@ -113,9 +179,8 @@ class WatchHomeDrawer extends StatelessWidget {
             trailing: const FaIcon(FontAwesomeIcons.envelope),
             title: Text(AppLocalizations.of(context)!.email),
             onTap: () async {
-              analytics.logEvent(name: "email_link_clicked",
-              parameters: {
-                "feedback_link" : "email"
+              _logEvent("email_link_clicked", {
+                "feedback_link": "email",
               });
               await GeneralHelper.sendFeedbackEmail();
             },

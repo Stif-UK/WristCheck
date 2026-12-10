@@ -70,6 +70,16 @@ class AiWatchLookupService {
     }
   }
 
+  /// Returns true when the user has a full (non-anonymous) Supabase account session.
+  static bool get isSignedInAccount {
+    try {
+      final user = _supabase.auth.currentUser;
+      return user != null && !user.isAnonymous;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Ensures a Supabase user session exists for AI lookup / SSV credit banking.
   /// If the user is not signed in to a cloud sync account, signs in anonymously.
   /// Existing sync guards ensure anonymous sessions never trigger cloud sync.

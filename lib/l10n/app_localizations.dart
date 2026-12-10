@@ -5672,7 +5672,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiCreditsInfoTitle.
   ///
   /// In en, this message translates to:
-  /// **'Why AI Search Uses Credits'**
+  /// **'Why WristTrack Uses AI Credits'**
   String get aiCreditsInfoTitle;
 
   /// No description provided for @aiCreditsInfoButtonLabel.
@@ -5684,7 +5684,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiCreditsInfoBody.
   ///
   /// In en, this message translates to:
-  /// **'AI Watch Search sends your query or photo to an AI model to look up watch specs in real time, which carries a per-search server cost.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited searches with no ads.'**
+  /// **'AI features send queries to an AI model to look up watch specs or give insights into your wear data, which carries a per-use server cost. Earning and banking credits is the fairest way to share that cost amongst users.\n\n• Free users can bank up to {max} credits by watching short ads, keeping WristTrack\'s core tracking free.\n• WristTrack Pro Donors help cover ongoing AI and server costs and get unlimited access to AI features with no ads.'**
   String aiCreditsInfoBody(int max);
 
   /// No description provided for @aiCreditsInfoGotItButton.
@@ -5692,6 +5692,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get aiCreditsInfoGotItButton;
+
+  /// No description provided for @aiCreditWalletTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Credit Wallet'**
+  String get aiCreditWalletTitle;
+
+  /// No description provided for @aiCreditWalletBankFullNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your credit bank is full ({max} / {max}). Spend credits on any AI feature to make room for more.'**
+  String aiCreditWalletBankFullNotice(int max);
+
+  /// No description provided for @aiCreditWalletEarnAnytimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn Credits Anytime'**
+  String get aiCreditWalletEarnAnytimeTitle;
+
+  /// No description provided for @aiCreditWalletEarnAnytimeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a short rewarded ad whenever you like to top up your wallet — up to {max} credits.'**
+  String aiCreditWalletEarnAnytimeBody(int max);
+
+  /// No description provided for @aiCreditWalletSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows You Between Devices'**
+  String get aiCreditWalletSyncTitle;
+
+  /// No description provided for @aiCreditWalletSyncSignedInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re signed in — your credit balance is linked to your WristTrack account and follows you across devices.'**
+  String get aiCreditWalletSyncSignedInBody;
+
+  /// No description provided for @aiCreditWalletSyncGuestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to a WristTrack account so your AI credits follow you between devices.'**
+  String get aiCreditWalletSyncGuestBody;
+
+  /// No description provided for @aiCreditWalletSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In / Account'**
+  String get aiCreditWalletSignInButton;
+
+  /// No description provided for @aiCreditWalletFeaturesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Across AI Features'**
+  String get aiCreditWalletFeaturesTitle;
+
+  /// No description provided for @aiCreditWalletFeaturesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem your credits for any AI-powered feature in WristTrack, such as identifying a watch by image search or getting insights into your data'**
+  String get aiCreditWalletFeaturesBody;
+
+  /// No description provided for @aiCreditWalletRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh balance'**
+  String get aiCreditWalletRefreshTooltip;
 
   /// No description provided for @firstSyncAlertTitle.
   ///

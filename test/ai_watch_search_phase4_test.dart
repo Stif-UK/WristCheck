@@ -166,10 +166,10 @@ void main() {
       // Tapping inline ? icon next to credit balance opens credits info dialog
       await tester.tap(find.byIcon(Icons.help_outline));
       await tester.pumpAndSettle();
-      expect(find.text('Why AI Search Uses Credits'), findsOneWidget);
+      expect(find.text('Why WristTrack Uses AI Credits'), findsOneWidget);
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
-      expect(find.text('Why AI Search Uses Credits'), findsNothing);
+      expect(find.text('Why WristTrack Uses AI Credits'), findsNothing);
 
       // Attaching a photo without reference number raises cost to 2 in Tier 3 config
       await tester.tap(find.text('Attach Photo'));
@@ -315,7 +315,7 @@ void main() {
       await tester.tap(whyCreditsLink);
       await tester.pumpAndSettle();
       expect(find.text('More Credits Needed'), findsNothing);
-      expect(find.text('Why AI Search Uses Credits'), findsOneWidget);
+      expect(find.text('Why WristTrack Uses AI Credits'), findsOneWidget);
       await tester.tap(find.text('Got it'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
