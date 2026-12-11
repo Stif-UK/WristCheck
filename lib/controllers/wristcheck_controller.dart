@@ -21,6 +21,7 @@ import 'package:wristcheck/model/enums/watch_month_chart_filter_enum.dart';
 import 'package:wristcheck/model/enums/watch_year_chart_enum.dart';
 import 'package:wristcheck/model/enums/watchbox_ordering.dart';
 import 'package:wristcheck/model/enums/watchbox_view.dart';
+import 'package:wristcheck/model/ai_recap_config.dart';
 import 'package:wristcheck/model/watches.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/ui/widgets/nba_notifications/donation_notification.dart';
@@ -97,6 +98,15 @@ class WristCheckController extends GetxController {
 
   bool get isAiWatchSearchAvailable =>
       WristCheckConfig.enableAiWatchSearch && enableAiWatchSearch.value;
+
+  // AI WristRecap Insights Remote Config state (parsed from `ai_recap_config` JSON)
+  final aiRecapConfig = AiRecapConfig.defaults.obs;
+
+  bool get isAiRecapInsightsAvailable =>
+      WristCheckConfig.enableAiRecapInsights && aiRecapConfig.value.enabled;
+
+  bool get isAnyAiFeatureAvailable =>
+      isAiWatchSearchAvailable || isAiRecapInsightsAvailable;
 
   updateHomePageIndex(int index){
     homePageIndex(index);
@@ -562,6 +572,19 @@ final waterResistanceUnit = WristCheckPreferences.getWaterResistancePreference()
       aiMaxCreditBank(maxCreditBankOverride != null && maxCreditBankOverride > 0 ? maxCreditBankOverride : 10);
       aiTextSearchCost(textSearchCostOverride != null && textSearchCostOverride > 0 ? textSearchCostOverride : 1);
       aiImageSearchCost(imageSearchCostOverride != null && imageSearchCostOverride > 0 ? imageSearchCostOverride : 1);
+    }
+  }
+
+  Future<void> refreshAiRecapConfig({
+    String? jsonOverride,
+  }) async {
+    try {
+      final String rawJson =
+          jsonOverride ?? remoteConfig.getString(AiRecapConfig.remoteConfigKey);
+      aiRecapConfig(AiRecapConfig.fromJsonString(rawJson));
+    } catch (e) {
+      debugPrint('Failed to refresh AI recap Remote Config: $e');
+      aiRecapConfig(AiRecapConfig.fromJsonString(jsonOverride));
     }
   }
 

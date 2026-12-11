@@ -47,6 +47,7 @@ class WristCheckConfig{
   static bool useAnimations = false; //Enable animations within the app
   static bool enableLoginScreen = true; //Enable the login screen
   static bool enableAiWatchSearch = true; //AI-powered watch search & pre-population
+  static bool enableAiRecapInsights = true; //AI-generated monthly/annual WristRecap insights
 
 
   /*

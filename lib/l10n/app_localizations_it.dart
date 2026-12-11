@@ -3033,7 +3033,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Look up specs using brand, model, or reference';
 
   @override
-  String get aiWatchSearchTitle => 'AI Watch Search';
+  String get aiWatchSearchTitle => 'Wrist Reason';
+
+  @override
+  String get aiWatchSearchTitleSuffix => 'Search';
 
   @override
   String get aiProUnlimitedLabel => 'Pro Unlimited';
@@ -3230,6 +3233,155 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aiCreditWalletRefreshTooltip => 'Refresh balance';
+
+  @override
+  String get aiRecapBannerTitle => 'Wrist Reason';
+
+  @override
+  String get aiRecapBannerTitleSuffix => 'Insights';
+
+  @override
+  String aiRecapTeaserUnlocksOn(String period, String date) {
+    return 'Your $period AI Recap unlocks on $date';
+  }
+
+  @override
+  String aiRecapTeaserMinWears(int minWears, int currentWears) {
+    return 'Log at least $minWears wears to unlock your AI Recap ($currentWears/$minWears tracked)';
+  }
+
+  @override
+  String get aiRecapReadyHeadlineMonthly => 'Get an AI summary of your month';
+
+  @override
+  String get aiRecapReadyHeadlineAnnual => 'Get an AI summary of your year';
+
+  @override
+  String get aiRecapReadySubtitle =>
+      'Discover your standout pieces, streaks, unworn gems, and how your rotation evolved.';
+
+  @override
+  String get aiRecapGenerateButton => 'Generate AI Recap';
+
+  @override
+  String aiRecapGenerateCostButton(int cost) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cost,
+      locale: localeName,
+      other: '$cost credits',
+      one: '1 credit',
+    );
+    return 'Generate AI Recap ($_temp0)';
+  }
+
+  @override
+  String get aiRecapProBadge => 'Pro · Unlimited';
+
+  @override
+  String aiRecapCreditBalanceChip(int balance, int max) {
+    return '$balance / $max credits';
+  }
+
+  @override
+  String get aiRecapOfflineHint =>
+      'Connect to the internet to generate your AI Recap.';
+
+  @override
+  String get aiRecapLoadingTitle => 'Analysing your wrist time...';
+
+  @override
+  String get aiRecapLoadingSubtitle =>
+      'Spotting streaks, rotation trends, and neglected gems.';
+
+  @override
+  String get aiRecapUnwornSpotlightTitle => 'Unworn Spotlight';
+
+  @override
+  String get aiRecapRotationTipTitle => 'Rotation Tip';
+
+  @override
+  String aiRecapMetadataGenerated(String date) {
+    return 'AI Recap · Generated $date';
+  }
+
+  @override
+  String get aiRecapCopyTooltip => 'Copy summary';
+
+  @override
+  String get aiRecapShareTooltip => 'Share recap card';
+
+  @override
+  String get aiRecapCopiedMessage => 'AI Recap copied to clipboard.';
+
+  @override
+  String get aiRecapDataChangedNotice =>
+      'Your wear data has changed since this summary was generated.';
+
+  @override
+  String get aiRecapRefreshButton => 'Refresh';
+
+  @override
+  String get aiRecapRefreshingLabel => 'Refreshing...';
+
+  @override
+  String get aiRecapRefreshDialogTitle => 'Refresh AI Recap?';
+
+  @override
+  String get aiRecapRefreshDialogBodyPro =>
+      'Your wear logs for this period have changed. Generate a fresh summary using your latest data?';
+
+  @override
+  String aiRecapRefreshDialogBodyCredits(int cost) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cost,
+      locale: localeName,
+      other: '$cost AI credits',
+      one: '1 AI credit',
+    );
+    return 'Your wear logs for this period have changed. Refreshing this summary will use $_temp0.';
+  }
+
+  @override
+  String get aiRecapRefreshConfirmButton => 'Refresh Summary';
+
+  @override
+  String aiRecapRegenCooldownMessage(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'about $hours hours',
+      one: 'about 1 hour',
+    );
+    return 'You recently refreshed this recap. Please wait $_temp0 before refreshing again.';
+  }
+
+  @override
+  String aiRecapRegenCooldownMinutesMessage(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return 'You recently refreshed this recap. Please wait $_temp0 before refreshing again.';
+  }
+
+  @override
+  String aiRecapRegenLimitMessage(int max) {
+    return 'You\'ve reached the maximum refreshes ($max) for this period.';
+  }
+
+  @override
+  String get aiRecapDailyLimitMessage =>
+      'Daily AI fair-use limit reached. Please try again tomorrow.';
+
+  @override
+  String get aiRecapGenericErrorMessage =>
+      'Couldn\'t generate your AI Recap right now. Please try again.';
+
+  @override
+  String get aiRecapRewardGrantedMessage =>
+      'Credits added! Ready to generate your AI Recap.';
 
   @override
   String get firstSyncAlertTitle => 'Sincronizzazione cloud iniziale';

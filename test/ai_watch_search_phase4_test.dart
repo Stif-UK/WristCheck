@@ -20,6 +20,7 @@ import 'package:wristcheck/ui/watch/tabs/info_tab.dart';
 import 'package:wristcheck/ui/watch/tabs/pro_data_tab.dart';
 import 'package:wristcheck/ui/watch/watchview.dart';
 import 'package:wristcheck/ui/widgets/watch_formfield.dart';
+import 'package:wristcheck/ui/widgets/wrist_reason_title.dart';
 import 'package:wristcheck/ui/wristcheck_home.dart';
 
 AiWatchCandidate _sampleCandidate({
@@ -122,6 +123,48 @@ void main() {
   });
 
   group('AiWatchSearchSheet', () {
+    testWidgets(
+        'renders Wrist Reason Search title in RobotoSlab Bold + Roboto Regular at 80%',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      Get.put(WristCheckController());
+      Get.put(AiCreditController());
+
+      await tester.pumpWidget(
+        wrapWithApp(
+          const AiWatchSearchSheet(skipBackendInit: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleFinder = find.byType(WristReasonTitle);
+      expect(titleFinder, findsOneWidget);
+      expect(find.bySemanticsLabel('Wrist Reason Search'), findsOneWidget);
+
+      final richText = tester.widget<RichText>(
+        find.descendant(of: titleFinder, matching: find.byType(RichText)),
+      );
+      final rootSpan = richText.text as TextSpan;
+      final innerSpan =
+          (rootSpan.children != null && rootSpan.children!.length == 1)
+              ? rootSpan.children!.first as TextSpan
+              : rootSpan;
+      final spans = innerSpan.children!.whereType<TextSpan>().toList();
+      expect(spans.length, 3);
+      expect(spans[0].text, 'Wrist Reason');
+      expect(spans[0].style?.fontFamily, 'RobotoSlab');
+      expect(spans[0].style?.fontWeight, FontWeight.w700);
+      expect(spans[0].style?.letterSpacing, lessThan(0));
+      expect(spans[2].text, 'Search');
+      expect(spans[2].style?.fontFamily, 'Roboto');
+      expect(spans[2].style?.fontWeight, FontWeight.w400);
+      expect(
+        spans[2].style!.fontSize! / spans[0].style!.fontSize!,
+        closeTo(0.80, 0.001),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('shows free credit bank, dynamic costs, and bank-full state',
         (tester) async {
       final wc = Get.put(WristCheckController());

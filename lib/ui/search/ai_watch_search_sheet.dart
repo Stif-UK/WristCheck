@@ -12,6 +12,7 @@ import 'package:wristcheck/ui/search/ai_watch_results_sheet.dart';
 import 'package:wristcheck/ui/watch/watchview.dart';
 import 'package:wristcheck/ui/widgets/responsive_two_column_grid.dart';
 import 'package:wristcheck/ui/widgets/watch_formfield.dart';
+import 'package:wristcheck/ui/widgets/wrist_reason_title.dart';
 import 'package:wristcheck/util/images_util.dart';
 
 typedef AiWatchLookupHandler = Future<AiWatchLookupResponse> Function({
@@ -93,6 +94,113 @@ class AiWatchSearchSheet extends StatefulWidget {
             },
             icon: const Icon(Icons.star, color: Colors.amber),
             label: Text(l10n.aiUpgradeToProButton),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shared Insufficient Credits dialog used across AI Watch Search and AI WristRecap.
+  /// Pass [onEnterManually] only when invoking from Watch Search; omit it for Recap.
+  static Future<void> showInsufficientCreditsDialog(
+    BuildContext context, {
+    required int requiredCredits,
+    required int balance,
+    required int maxBank,
+    required int creditsPerAd,
+    required bool isBankFull,
+    required VoidCallback onUpgradeToPro,
+    required Future<void> Function() onWatchAd,
+    VoidCallback? onEnterManually,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        titlePadding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(l10n.aiInsufficientCreditsTitle),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l10n.cancel,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.aiInsufficientCreditsBody(requiredCredits, balance)),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  showCreditsInfoDialog(
+                    context,
+                    maxBank: maxBank,
+                    onUpgradeToPro: onUpgradeToPro,
+                  );
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: const Icon(Icons.help_outline, size: 16),
+                label: Text(l10n.aiCreditsInfoButtonLabel),
+              ),
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (onEnterManually != null) ...[
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                      onEnterManually();
+                    },
+                    child: Text(l10n.addWatchManuallyTitle),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                    onUpgradeToPro();
+                  },
+                  icon: const Icon(Icons.star, color: Colors.amber),
+                  label: Text(l10n.aiUpgradeToProButton),
+                ),
+                if (!isBankFull) ...[
+                  const SizedBox(height: 10),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      await onWatchAd();
+                    },
+                    icon: const Icon(Icons.play_circle_outline),
+                    label: Text(l10n.aiWatchAdButton(creditsPerAd)),
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -380,93 +488,16 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
     required int requiredCredits,
     required int balance,
   }) async {
-    final l10n = AppLocalizations.of(context)!;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        titlePadding: const EdgeInsets.fromLTRB(24, 16, 12, 8),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(l10n.aiInsufficientCreditsTitle),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: l10n.cancel,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => Navigator.of(dialogContext).pop(),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.aiInsufficientCreditsBody(requiredCredits, balance)),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  _showCreditsInfoDialog();
-                },
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                icon: const Icon(Icons.help_outline, size: 16),
-                label: Text(l10n.aiCreditsInfoButtonLabel),
-              ),
-            ),
-          ],
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        actions: [
-          SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                    _openManualEntry();
-                  },
-                  child: Text(l10n.addWatchManuallyTitle),
-                ),
-                const SizedBox(height: 6),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(dialogContext).pop();
-                    _openUpgradeToPro();
-                  },
-                  icon: const Icon(Icons.star, color: Colors.amber),
-                  label: Text(l10n.aiUpgradeToProButton),
-                ),
-                if (!_creditController.isBankFull) ...[
-                  const SizedBox(height: 10),
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      Navigator.of(dialogContext).pop();
-                      await _watchAdForCredits();
-                    },
-                    icon: const Icon(Icons.play_circle_outline),
-                    label: Text(
-                      l10n.aiWatchAdButton(_creditController.creditsPerAd),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+    await AiWatchSearchSheet.showInsufficientCreditsDialog(
+      context,
+      requiredCredits: requiredCredits,
+      balance: balance,
+      maxBank: _creditController.maxBank,
+      creditsPerAd: _creditController.creditsPerAd,
+      isBankFull: _creditController.isBankFull,
+      onUpgradeToPro: _openUpgradeToPro,
+      onWatchAd: _watchAdForCredits,
+      onEnterManually: _openManualEntry,
     );
   }
 
@@ -527,8 +558,9 @@ class _AiWatchSearchSheetState extends State<AiWatchSearchSheet> {
                           const Icon(Icons.auto_awesome),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              l10n.aiWatchSearchTitle,
+                            child: WristReasonTitle(
+                              brandTitle: l10n.aiWatchSearchTitle,
+                              suffix: l10n.aiWatchSearchTitleSuffix,
                               style: Theme.of(context).textTheme.headlineSmall,
                             ),
                           ),

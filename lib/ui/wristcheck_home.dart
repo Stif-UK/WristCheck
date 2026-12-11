@@ -429,7 +429,7 @@ class _WristCheckHomeState extends State<WristCheckHome> {
 
   void _refreshAiWalletBalanceInBackground() {
     if (widget.wristCheckController.isAppPro.value ||
-        !widget.wristCheckController.isAiWatchSearchAvailable) {
+        !widget.wristCheckController.isAnyAiFeatureAvailable) {
       return;
     }
     final aiCreditController = Get.isRegistered<AiCreditController>()

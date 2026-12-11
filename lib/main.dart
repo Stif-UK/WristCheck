@@ -13,6 +13,7 @@ import 'package:wristcheck/controllers/filter_controller.dart';
 import 'package:wristcheck/controllers/language_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:wristcheck/model/ai_recap_config.dart';
 import 'package:wristcheck/model/measurement.dart';
 import 'package:wristcheck/model/wristtrack_timezone.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
@@ -138,6 +139,7 @@ Future main() async{
       'ai_max_credit_bank': 10,
       'ai_text_search_cost': 1,
       'ai_image_search_cost': 1,
+      AiRecapConfig.remoteConfigKey: AiRecapConfig.defaultJsonString,
     });
     
     await remoteConfig.fetchAndActivate().timeout(const Duration(seconds: 5));
@@ -158,6 +160,7 @@ Future main() async{
         if (event.updatedKeys.any((k) =>
             k == 'enable_ai_watch_search' || k.startsWith('ai_'))) {
           await controller.refreshAiSearchConfig();
+          await controller.refreshAiRecapConfig();
         }
       }
     });
@@ -202,6 +205,7 @@ Future main() async{
     Hive.openBox<Watches>("WatchBox"),
     Hive.openBox<Measurement>("AccuracyBox"),
     Hive.openBox<WristTrackTimezone>("wristtrack_timezones"),
+    Hive.openBox<String>("AiRecapInsightsBox"),
   ]);
 
   // Run migrations
@@ -234,6 +238,7 @@ Future main() async{
   //Get Controllers
   final wristCheckController = Get.put(WristCheckController());
   await wristCheckController.refreshAiSearchConfig();
+  await wristCheckController.refreshAiRecapConfig();
   final langController = Get.put(LanguageController());
   final filterController = Get.put(FilterController());
 

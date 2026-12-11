@@ -68,7 +68,7 @@ class WatchHomeDrawer extends StatelessWidget {
           const Divider(thickness: 2,),
           Obx(() {
             if (wristCheckController.isAppPro.value ||
-                !wristCheckController.isAiWatchSearchAvailable) {
+                !wristCheckController.isAnyAiFeatureAvailable) {
               return const SizedBox.shrink();
             }
             final balance = aiCreditController.balance.value;

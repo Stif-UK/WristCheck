@@ -5,6 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:wristcheck/config.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/model/adunits.dart';
+import 'package:wristcheck/model/enums/wrist_recap_enums.dart';
 import 'package:wristcheck/services/ai_watch_lookup_service.dart';
 
 class AiCreditController extends GetxController {
@@ -41,6 +42,12 @@ class AiCreditController extends GetxController {
       return _wristCheckController.aiTextSearchCost.value;
     }
     return _wristCheckController.aiImageSearchCost.value;
+  }
+
+  /// Returns the credit cost for an AI WristRecap insight based on Remote Config & Pro status.
+  int getRecapCost(WristRecapEnums period) {
+    if (isPro) return 0;
+    return _wristCheckController.aiRecapConfig.value.costForPeriod(period);
   }
 
   /// Selects the appropriate Rewarded Ad unit ID matching the active Supabase environment.

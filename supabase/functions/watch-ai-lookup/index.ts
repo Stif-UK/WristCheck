@@ -1,13 +1,15 @@
-import { createClient } from "@supabase/supabase-js";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import {
+  checkIsProServerSide,
+  consumeAiCredits,
+  corsHeaders,
+  enforceProDailyLimit,
+  getCreditBalance,
+  jsonResponse,
+  requireAiAuthContext,
+} from "../_shared/ai_auth.ts";
 
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_IMAGE_BASE64_LENGTH = 2_400_000; // ~1.75 MB decoded
-const PRO_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 // Exact WristCheck DB enum values (must stay in sync with Dart enums)
 const MOVEMENTS = [
@@ -132,13 +134,6 @@ interface WatchCandidate {
   winderDirection: string;
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
 function normalizeSegment(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -235,83 +230,6 @@ function sanitizeCandidate(raw: Record<string, unknown>): WatchCandidate | null 
     winderTPDmax: cleanPositiveInt(raw.winderTPDmax, 100, 3000),
     winderDirection,
   };
-}
-
-async function checkIsProServerSide(
-  supabaseAdmin: ReturnType<typeof createClient>,
-  userId: string,
-  isAnonymous: boolean,
-  rcAppUserIdFromClient: string | undefined,
-): Promise<{ isPro: boolean }> {
-  const revenueCatSecret = Deno.env.get("REVENUECAT_SECRET_KEY");
-  const entitlementId = Deno.env.get("REVENUECAT_ENTITLEMENT_ID") ?? "WristCheck Pro";
-
-  if (!revenueCatSecret) {
-    return { isPro: false };
-  }
-
-  // Signed-in accounts MUST verify against their JWT user_id; anonymous sessions may pass their RC anonymous ID.
-  const subscriberId = !isAnonymous
-    ? userId
-    : rcAppUserIdFromClient?.trim() || "";
-
-  if (!subscriberId) {
-    return { isPro: false };
-  }
-
-  // Check short-lived cache first
-  const { data: cached } = await supabaseAdmin
-    .from("ai_pro_status_cache")
-    .select("is_pro, checked_at, rc_app_user_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (cached?.checked_at && cached?.rc_app_user_id === subscriberId) {
-    const ageMs = Date.now() - new Date(cached.checked_at).getTime();
-    if (ageMs >= 0 && ageMs < PRO_CACHE_TTL_MS) {
-      return { isPro: Boolean(cached.is_pro) };
-    }
-  }
-
-  // Query RevenueCat REST API
-  try {
-    const rcRes = await fetch(
-      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(subscriberId)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${revenueCatSecret}`,
-          Accept: "application/json",
-        },
-      },
-    );
-
-    let isPro = false;
-    if (rcRes.ok) {
-      const rcJson = await rcRes.json();
-      const entitlement = rcJson?.subscriber?.entitlements?.[entitlementId];
-      if (entitlement) {
-        if (entitlement.expires_date === null || entitlement.expires_date === undefined) {
-          isPro = true;
-        } else {
-          isPro = new Date(entitlement.expires_date).getTime() > Date.now();
-        }
-      }
-    } else if (rcRes.status !== 404) {
-      console.warn("RevenueCat API non-OK status:", rcRes.status);
-    }
-
-    await supabaseAdmin.from("ai_pro_status_cache").upsert({
-      user_id: userId,
-      rc_app_user_id: subscriberId,
-      is_pro: isPro,
-      checked_at: new Date().toISOString(),
-    });
-
-    return { isPro };
-  } catch (err) {
-    console.error("RevenueCat validation error:", err);
-    return { isPro: false };
-  }
 }
 
 function buildGeminiSchema() {
@@ -439,32 +357,11 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
-
-  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey || !geminiApiKey) {
-    console.error("Missing required environment variables for watch-ai-lookup");
-    return jsonResponse({ error: "Server misconfigured" }, 500);
+  const authResult = await requireAiAuthContext(req, "watch-ai-lookup");
+  if ("response" in authResult) {
+    return authResult.response;
   }
-
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) {
-    return jsonResponse({ error: "Missing authorization header" }, 401);
-  }
-
-  const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: userData, error: userError } = await supabaseUser.auth.getUser();
-  if (userError || !userData?.user) {
-    return jsonResponse({ error: "Unauthorized" }, 401);
-  }
-
-  const user = userData.user;
-  const isAnonymous = Boolean(user.is_anonymous);
-  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+  const { supabaseAdmin, user, isAnonymous, countryCode, geminiApiKey } = authResult.ctx;
 
   let body: LookupRequest;
   try {
@@ -506,8 +403,6 @@ Deno.serve(async (req: Request) => {
         ? "image"
         : "text";
 
-  const countryCode = (req.headers.get("cf-ipcountry") ?? "UNKNOWN").toUpperCase();
-
   // 1. Validate Pro status server-side
   const { isPro } = await checkIsProServerSide(
     supabaseAdmin,
@@ -519,29 +414,14 @@ Deno.serve(async (req: Request) => {
   // 2. Enforce Pro fair-use cap OR free-user credit check
   let requiredCost = 0;
   if (isPro) {
-    const proDailyLimit = Number.parseInt(Deno.env.get("PRO_DAILY_LIMIT") ?? "50", 10);
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count } = await supabaseAdmin
-      .from("ai_lookup_logs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .gte("created_at", since);
-
-    if ((count ?? 0) >= proDailyLimit) {
-      return jsonResponse({ error: "daily_limit_reached" }, 429);
-    }
+    const limitResp = await enforceProDailyLimit(supabaseAdmin, user.id, 50, "PRO_DAILY_LIMIT");
+    if (limitResp) return limitResp;
   } else {
     const tier3Countries = parseCsvUpperSet(Deno.env.get("TIER3_COUNTRIES"));
     const isUncachedImageStyle = hasImage && referenceNumber.length === 0;
     requiredCost = isUncachedImageStyle && tier3Countries.has(countryCode) ? 2 : 1;
 
-    const { data: wallet } = await supabaseAdmin
-      .from("ai_credit_wallets")
-      .select("balance")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const currentBalance = wallet?.balance ?? 0;
+    const currentBalance = await getCreditBalance(supabaseAdmin, user.id);
     if (currentBalance < requiredCost) {
       return jsonResponse(
         {
@@ -582,22 +462,9 @@ Deno.serve(async (req: Request) => {
         if (!isPro) {
           // Per product spec: cache hits still debit 1 credit from free users
           const cacheCost = 1;
-          const { data: debitData, error: debitError } = await supabaseAdmin.rpc(
-            "consume_ai_credit",
-            { p_user_id: user.id, p_cost: cacheCost },
-          );
-          const debitRes = Array.isArray(debitData) ? debitData[0] : debitData;
-          if (debitError || !debitRes?.success) {
-            return jsonResponse(
-              {
-                error: "insufficient_credits",
-                requiredCredits: cacheCost,
-                balance: debitRes?.remaining_balance ?? 0,
-              },
-              402,
-            );
-          }
-          remainingCredits = debitRes.remaining_balance;
+          const debit = await consumeAiCredits(supabaseAdmin, user.id, cacheCost);
+          if (!debit.ok) return debit.response;
+          remainingCredits = debit.remainingCredits;
           requiredCost = cacheCost;
         }
 
@@ -795,22 +662,9 @@ Deno.serve(async (req: Request) => {
   // 6. Charge credit only on valid response
   let remainingCredits: number | null = null;
   if (!isPro) {
-    const { data: debitData, error: debitError } = await supabaseAdmin.rpc(
-      "consume_ai_credit",
-      { p_user_id: user.id, p_cost: requiredCost },
-    );
-    const debitRes = Array.isArray(debitData) ? debitData[0] : debitData;
-    if (debitError || !debitRes?.success) {
-      return jsonResponse(
-        {
-          error: "insufficient_credits",
-          requiredCredits: requiredCost,
-          balance: debitRes?.remaining_balance ?? 0,
-        },
-        402,
-      );
-    }
-    remainingCredits = debitRes.remaining_balance;
+    const debit = await consumeAiCredits(supabaseAdmin, user.id, requiredCost);
+    if (!debit.ok) return debit.response;
+    remainingCredits = debit.remainingCredits;
   }
 
   await supabaseAdmin.from("ai_lookup_logs").insert({

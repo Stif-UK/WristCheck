@@ -2,12 +2,16 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:wristcheck/boxes.dart';
+import 'package:wristcheck/controllers/ai_recap_insight_controller.dart';
+import 'package:wristcheck/controllers/language_controller.dart';
 import 'package:wristcheck/controllers/wrist_recap_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
 import 'package:wristcheck/model/enums/wrist_recap_enums.dart';
 import 'package:wristcheck/ui/widgets/bottomsheets/wrist_recap_bottomsheet.dart';
 import 'package:wristcheck/ui/widgets/responsive_two_column_grid.dart';
 import 'package:wristcheck/ui/widgets/wrist_track_bottom_nav_bar.dart';
+import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/ai_recap_insight_card.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/annual_segments/top_brand_monthly.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/annual_segments/top_category_monthly.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/annual_segments/top_watch_monthly.dart';
@@ -20,46 +24,145 @@ import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/status_wear_chart
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/watches_worn_carousel.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/wrist_recap_insights.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/empty_data.dart';
-import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/wrist_recap_adprompt.dart';
-import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/wrist_recap_thanks.dart';
+import 'package:wristcheck/util/recap_insight_payload_builder.dart';
 
-class WristRecapHome extends StatelessWidget {
-  WristRecapHome({super.key, this.month, this.year, this.selectedOption = WristRecapEnums.monthly});
+class WristRecapHome extends StatefulWidget {
+  const WristRecapHome({
+    super.key,
+    this.month,
+    this.year,
+    this.selectedOption = WristRecapEnums.monthly,
+  });
 
   final int? month;
   final int? year;
   final WristRecapEnums selectedOption;
-  final recapController = Get.put(WristRecapController());
-  final wristCheckController = Get.put(WristCheckController());
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+
+  @override
+  State<WristRecapHome> createState() => _WristRecapHomeState();
+}
+
+class _WristRecapHomeState extends State<WristRecapHome> {
+  late final WristRecapController recapController;
+  late final WristCheckController wristCheckController;
+  late final AiRecapInsightController aiRecapController;
+  Worker? _aiRecapSyncWorker;
+  bool _isActive = true;
+  String _localeTag = 'en';
+
+  @override
+  void initState() {
+    super.initState();
+    recapController = Get.isRegistered<WristRecapController>()
+        ? Get.find<WristRecapController>()
+        : Get.put(WristRecapController());
+    wristCheckController = Get.isRegistered<WristCheckController>()
+        ? Get.find<WristCheckController>()
+        : Get.put(WristCheckController());
+    aiRecapController = Get.isRegistered<AiRecapInsightController>()
+        ? Get.find<AiRecapInsightController>()
+        : Get.put(AiRecapInsightController());
+
+    try {
+      FirebaseAnalytics.instance.logScreenView(screenName: "wrist_recap_v2");
+    } catch (_) {}
+
+    if (widget.month != null) recapController.updateMonth(widget.month!);
+    if (widget.year != null) recapController.updateYear(widget.year!);
+    recapController.setRecapOption(widget.selectedOption);
+    recapController.refresh();
+
+    _attachAiRecapSyncWorker();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isActive) {
+        _syncAiRecapInsight();
+      }
+    });
+  }
+
+  void _attachAiRecapSyncWorker() {
+    _aiRecapSyncWorker?.dispose();
+    final List<RxInterface<dynamic>> triggers = [
+      recapController.month,
+      recapController.year,
+      recapController.selectedRecapOption,
+      wristCheckController.aiRecapConfig,
+      wristCheckController.isAppPro,
+    ];
+    if (Get.isRegistered<LanguageController>()) {
+      triggers.add(Get.find<LanguageController>().language);
+    }
+    _aiRecapSyncWorker = everAll(triggers, (_) => _syncAiRecapInsight());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag() ??
+        (Get.isRegistered<LanguageController>()
+            ? Get.find<LanguageController>().language.value.toLanguageTag()
+            : 'en');
+  }
+
+  @override
+  void deactivate() {
+    _isActive = false;
+    _aiRecapSyncWorker?.dispose();
+    _aiRecapSyncWorker = null;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isActive = true;
+    _attachAiRecapSyncWorker();
+  }
+
+  @override
+  void dispose() {
+    _isActive = false;
+    _aiRecapSyncWorker?.dispose();
+    _aiRecapSyncWorker = null;
+    super.dispose();
+  }
+
+  void _syncAiRecapInsight() {
+    if (!mounted || !_isActive) return;
+    final String localeTag = Get.isRegistered<LanguageController>()
+        ? Get.find<LanguageController>().language.value.toLanguageTag()
+        : _localeTag;
+    aiRecapController.syncForPeriod(
+      allWatches: Boxes.getAllNonArchivedWatches(),
+      periodType: recapController.selectedRecapOption.value,
+      month: recapController.month.value,
+      year: recapController.year.value,
+      locale: localeTag,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    analytics.logScreenView(screenName: "wrist_recap_v2");
-    //Initialise the controller
-    if (month != null) recapController.updateMonth(month!);
-    if (year != null) recapController.updateYear(year!);
-    recapController.setRecapOption(selectedOption);
-    //Run refresh in controller
-    recapController.refresh();
-
     return Scaffold(
       appBar: AppBar(
-        title: (Text("Wrist Recap")),
+        title: const Text("Wrist Recap"),
         actions: [
           Padding(
             padding: const EdgeInsets.all(8.0),
-            child: IconButton(icon: FaIcon(FontAwesomeIcons.sliders,),
-            onPressed: (){
+            child: IconButton(
+              icon: const FaIcon(FontAwesomeIcons.sliders),
+              onPressed: () {
                 showModalBottomSheet(
-                isScrollControlled: true,
-                context: context,
-                builder: (context){
-                return WristRecapBottomsheet();
-                }
+                  isScrollControlled: true,
+                  context: context,
+                  builder: (context) {
+                    return WristRecapBottomsheet();
+                  },
                 );
-                },
-           )),
+              },
+            ),
+          ),
         ],
       ),
       body: Column(
@@ -69,20 +172,25 @@ class WristRecapHome extends StatelessWidget {
             top: false,
             bottom: false,
             child: Obx(() {
-              bool showNavigation = recapController.selectedRecapOption.value == WristRecapEnums.monthly ||
-                  recapController.selectedRecapOption.value == WristRecapEnums.annually;
+              bool showNavigation =
+                  recapController.selectedRecapOption.value ==
+                          WristRecapEnums.monthly ||
+                      recapController.selectedRecapOption.value ==
+                          WristRecapEnums.annually;
               return Row(
                 children: [
                   if (showNavigation)
                     IconButton(
-                      icon: FaIcon(FontAwesomeIcons.chevronLeft),
+                      icon: const FaIcon(FontAwesomeIcons.chevronLeft),
                       onPressed: () => recapController.decrementMonth(),
                     ),
                   Expanded(
                     child: Card(
                       elevation: 4,
                       margin: const EdgeInsets.all(8.0),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -91,7 +199,8 @@ class WristRecapHome extends StatelessWidget {
                                 padding: const EdgeInsets.all(8.0),
                                 child: Text(
                                   recapController.getRecapHeaderText(context),
-                                  style: Theme.of(context).textTheme.headlineSmall,
+                                  style:
+                                      Theme.of(context).textTheme.headlineSmall,
                                   textAlign: TextAlign.center,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -102,7 +211,7 @@ class WristRecapHome extends StatelessWidget {
                   ),
                   if (showNavigation)
                     IconButton(
-                      icon: FaIcon(FontAwesomeIcons.chevronRight),
+                      icon: const FaIcon(FontAwesomeIcons.chevronRight),
                       onPressed: () => recapController.incrementMonth(),
                     ),
                 ],
@@ -117,64 +226,75 @@ class WristRecapHome extends StatelessWidget {
               top: false,
               right: false,
               child: Obx(() {
-              final hasWorn = recapController.watchesWorn.isNotEmpty;
-              final hasMovement = recapController.watchesBought.isNotEmpty ||
-                  recapController.watchesSold.isNotEmpty;
+                final hasWorn = recapController.watchesWorn.isNotEmpty;
+                final hasMovement = recapController.watchesBought.isNotEmpty ||
+                    recapController.watchesSold.isNotEmpty;
 
-              if (!_dataExists(
-                hasWorn,
-                recapController.watchesBought.isNotEmpty,
-                recapController.watchesSold.isNotEmpty,
-              )) {
-                return WristRecapEmptyData();
-              }
+                if (!_dataExists(
+                  hasWorn,
+                  recapController.watchesBought.isNotEmpty,
+                  recapController.watchesSold.isNotEmpty,
+                )) {
+                  return WristRecapEmptyData();
+                }
 
-              final bool isAnnual =
-                  recapController.selectedRecapOption.value == WristRecapEnums.annually;
-              final bool showTopWatchMonthly = isAnnual &&
-                  recapController.topWatchMonthly.any((element) => element.count > 0);
-              final bool showBrandChart = recapController.duplicateBrand.value;
-              final bool showTopBrandMonthly = isAnnual &&
-                  showBrandChart &&
-                  recapController.topBrandMonthly.any((element) => element.count > 0);
-              final bool showCategoryChart = recapController.categoriesWorn.length > 1;
-              final bool showTopCategoryMonthly = isAnnual &&
-                  showCategoryChart &&
-                  recapController.topCategoryMonthly.any((element) => element.count > 0);
-              final bool showStatusChart = recapController.statusWorn.length > 1;
-              final bool showColourChart = recapController.coloursWorn.isNotEmpty;
+                final selectedOpt = recapController.selectedRecapOption.value;
+                final bool isAnnual = selectedOpt == WristRecapEnums.annually;
+                final bool showTopWatchMonthly = isAnnual &&
+                    recapController.topWatchMonthly
+                        .any((element) => element.count > 0);
+                final bool showBrandChart =
+                    recapController.duplicateBrand.value;
+                final bool showTopBrandMonthly = isAnnual &&
+                    showBrandChart &&
+                    recapController.topBrandMonthly
+                        .any((element) => element.count > 0);
+                final bool showCategoryChart =
+                    recapController.categoriesWorn.length > 1;
+                final bool showTopCategoryMonthly = isAnnual &&
+                    showCategoryChart &&
+                    recapController.topCategoryMonthly
+                        .any((element) => element.count > 0);
+                final bool showStatusChart =
+                    recapController.statusWorn.length > 1;
+                final bool showColourChart =
+                    recapController.coloursWorn.isNotEmpty;
 
-              final Widget? adPrompt = !wristCheckController.isAppPro.value &&
-                      recapController.showOptionalAdCard.value
-                  ? WristRecapAdprompt()
-                  : null;
+                final bool showAiInsightBanner =
+                    wristCheckController.isAiRecapInsightsAvailable &&
+                        RecapInsightPayloadBuilder.isSupportedPeriod(
+                          selectedOpt,
+                        );
+                final Widget? aiInsightBanner = showAiInsightBanner
+                    ? AiRecapInsightCard(
+                        periodType: selectedOpt,
+                        month: recapController.month.value,
+                        year: recapController.year.value,
+                        periodHeaderText:
+                            recapController.getRecapHeaderText(context),
+                      )
+                    : null;
 
-              final Widget? thanksCard = !wristCheckController.isAppPro.value &&
-                      !recapController.showOptionalAdCard.value
-                  ? WristRecapThanks()
-                  : null;
+                final List<Widget> cards = [
+                  if (hasWorn) WearChart(),
+                  if (hasWorn) WristRecapInsights(),
+                  if (showTopWatchMonthly) const TopWatchMonthly(),
+                  if (hasMovement) CollectionMovement(),
+                  if (showBrandChart) const BrandChart(),
+                  if (showTopBrandMonthly) const TopBrandMonthly(),
+                  if (showCategoryChart) CategoryChart(),
+                  if (showTopCategoryMonthly) const TopCategoryMonthly(),
+                  if (showStatusChart) StatusWearChart(),
+                  if (showColourChart) const WristRecapColourChart(),
+                ];
 
-              final List<Widget> cards = [
-                if (hasWorn) WearChart(),
-                if (hasWorn) WristRecapInsights(),
-                if (showTopWatchMonthly) const TopWatchMonthly(),
-                if (hasMovement) CollectionMovement(),
-                if (showBrandChart) const BrandChart(),
-                if (showTopBrandMonthly) const TopBrandMonthly(),
-                if (showCategoryChart) CategoryChart(),
-                if (showTopCategoryMonthly) const TopCategoryMonthly(),
-                if (showStatusChart) StatusWearChart(),
-                if (showColourChart) const WristRecapColourChart(),
-              ];
-
-              return ResponsiveWristRecapBody(
-                adPrompt: adPrompt,
-                watchesWornCarousel: hasWorn ? WatchesWornCarousel() : null,
-                cards: cards,
-                thanksCard: thanksCard,
-                packColumns: recapController.packCharts.value,
-              );
-            }),
+                return ResponsiveWristRecapBody(
+                  aiInsightBanner: aiInsightBanner,
+                  watchesWornCarousel: hasWorn ? WatchesWornCarousel() : null,
+                  cards: cards,
+                  packColumns: recapController.packCharts.value,
+                );
+              }),
             ),
           ),
         ],
@@ -182,28 +302,25 @@ class WristRecapHome extends StatelessWidget {
     );
   }
 
-  bool _dataExists(bool watchesWorn, bool watchesBought, bool watchesSold){
+  bool _dataExists(bool watchesWorn, bool watchesBought, bool watchesSold) {
     return watchesWorn || watchesBought || watchesSold;
   }
-
 }
 
 class ResponsiveWristRecapBody extends StatelessWidget {
   const ResponsiveWristRecapBody({
     super.key,
-    this.adPrompt,
+    this.aiInsightBanner,
     this.watchesWornCarousel,
     required this.cards,
-    this.thanksCard,
     this.breakpoint = WristTrackBottomNavBar.largeScreenBreakpoint,
     this.maxWidth = 1200.0,
     this.packColumns = true,
   });
 
-  final Widget? adPrompt;
+  final Widget? aiInsightBanner;
   final Widget? watchesWornCarousel;
   final List<Widget> cards;
-  final Widget? thanksCard;
   final double breakpoint;
   final double maxWidth;
   final bool packColumns;
@@ -217,7 +334,7 @@ class ResponsiveWristRecapBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (adPrompt != null) adPrompt!,
+              if (aiInsightBanner != null) aiInsightBanner!,
               if (watchesWornCarousel != null) watchesWornCarousel!,
               if (cards.isNotEmpty)
                 ResponsiveTwoColumnGrid(
@@ -227,7 +344,6 @@ class ResponsiveWristRecapBody extends StatelessWidget {
                   packColumns: packColumns,
                   children: cards,
                 ),
-              if (thanksCard != null) thanksCard!,
               const SizedBox(height: 50),
             ],
           ),

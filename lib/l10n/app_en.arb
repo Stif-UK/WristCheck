@@ -1245,7 +1245,8 @@
   "searchByPhotoSubtitle": "Take or choose a photo to identify the watch",
   "searchByMakeModelTitle": "Search by Make & Model",
   "searchByMakeModelSubtitle": "Look up specs using brand, model, or reference",
-  "aiWatchSearchTitle": "AI Watch Search",
+  "aiWatchSearchTitle": "Wrist Reason",
+  "aiWatchSearchTitleSuffix": "Search",
   "aiProUnlimitedLabel": "Pro Unlimited",
   "aiCreditBalanceLabel": "{balance} / {max} Credits",
   "@aiCreditBalanceLabel": {
@@ -1336,6 +1337,87 @@
   "aiCreditWalletFeaturesTitle": "Use Across AI Features",
   "aiCreditWalletFeaturesBody": "Redeem your credits for any AI-powered feature in WristTrack, such as identifying a watch by image search or getting insights into your data",
   "aiCreditWalletRefreshTooltip": "Refresh balance",
+  "aiRecapBannerTitle": "Wrist Reason",
+  "aiRecapBannerTitleSuffix": "Insights",
+  "aiRecapTeaserUnlocksOn": "Your {period} AI Recap unlocks on {date}",
+  "@aiRecapTeaserUnlocksOn": {
+    "placeholders": {
+      "period": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "aiRecapTeaserMinWears": "Log at least {minWears} wears to unlock your AI Recap ({currentWears}/{minWears} tracked)",
+  "@aiRecapTeaserMinWears": {
+    "placeholders": {
+      "minWears": { "type": "int" },
+      "currentWears": { "type": "int" }
+    }
+  },
+  "aiRecapReadyHeadlineMonthly": "Get an AI summary of your month",
+  "aiRecapReadyHeadlineAnnual": "Get an AI summary of your year",
+  "aiRecapReadySubtitle": "Discover your standout pieces, streaks, unworn gems, and how your rotation evolved.",
+  "aiRecapGenerateButton": "Generate AI Recap",
+  "aiRecapGenerateCostButton": "Generate AI Recap ({cost, plural, =1{1 credit} other{{cost} credits}})",
+  "@aiRecapGenerateCostButton": {
+    "placeholders": {
+      "cost": { "type": "int" }
+    }
+  },
+  "aiRecapProBadge": "Pro · Unlimited",
+  "aiRecapCreditBalanceChip": "{balance} / {max} credits",
+  "@aiRecapCreditBalanceChip": {
+    "placeholders": {
+      "balance": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "aiRecapOfflineHint": "Connect to the internet to generate your AI Recap.",
+  "aiRecapLoadingTitle": "Analysing your wrist time...",
+  "aiRecapLoadingSubtitle": "Spotting streaks, rotation trends, and neglected gems.",
+  "aiRecapUnwornSpotlightTitle": "Unworn Spotlight",
+  "aiRecapRotationTipTitle": "Rotation Tip",
+  "aiRecapMetadataGenerated": "AI Recap · Generated {date}",
+  "@aiRecapMetadataGenerated": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "aiRecapCopyTooltip": "Copy summary",
+  "aiRecapShareTooltip": "Share recap card",
+  "aiRecapCopiedMessage": "AI Recap copied to clipboard.",
+  "aiRecapDataChangedNotice": "Your wear data has changed since this summary was generated.",
+  "aiRecapRefreshButton": "Refresh",
+  "aiRecapRefreshingLabel": "Refreshing...",
+  "aiRecapRefreshDialogTitle": "Refresh AI Recap?",
+  "aiRecapRefreshDialogBodyPro": "Your wear logs for this period have changed. Generate a fresh summary using your latest data?",
+  "aiRecapRefreshDialogBodyCredits": "Your wear logs for this period have changed. Refreshing this summary will use {cost, plural, =1{1 AI credit} other{{cost} AI credits}}.",
+  "@aiRecapRefreshDialogBodyCredits": {
+    "placeholders": {
+      "cost": { "type": "int" }
+    }
+  },
+  "aiRecapRefreshConfirmButton": "Refresh Summary",
+  "aiRecapRegenCooldownMessage": "You recently refreshed this recap. Please wait {hours, plural, =1{about 1 hour} other{about {hours} hours}} before refreshing again.",
+  "@aiRecapRegenCooldownMessage": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "aiRecapRegenCooldownMinutesMessage": "You recently refreshed this recap. Please wait {minutes, plural, =1{1 minute} other{{minutes} minutes}} before refreshing again.",
+  "@aiRecapRegenCooldownMinutesMessage": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "aiRecapRegenLimitMessage": "You've reached the maximum refreshes ({max}) for this period.",
+  "@aiRecapRegenLimitMessage": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "aiRecapDailyLimitMessage": "Daily AI fair-use limit reached. Please try again tomorrow.",
+  "aiRecapGenericErrorMessage": "Couldn't generate your AI Recap right now. Please try again.",
+  "aiRecapRewardGrantedMessage": "Credits added! Ready to generate your AI Recap.",
   "firstSyncAlertTitle": "Initial Cloud Sync",
   "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
   "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",

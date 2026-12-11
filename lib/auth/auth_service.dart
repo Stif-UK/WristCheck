@@ -6,6 +6,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wristcheck/api/keys.dart';
 import 'package:wristcheck/errors/error_handling.dart';
+import 'package:wristcheck/services/ai_recap_cache_store.dart';
 import 'package:wristcheck/model/wristcheck_preferences.dart';
 import 'package:wristcheck/util/images_util.dart';
 
@@ -193,6 +194,7 @@ class AuthService {
   Future<void> signOut() async {
     try {
       await _supabase.auth.signOut();
+      await AiRecapCacheStore.instance.clearSignedInEntries();
     } on AuthException catch (e) {
       WristCheckErrorHandling.showError(e.message);
     } catch (e) {

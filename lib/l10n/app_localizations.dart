@@ -5438,8 +5438,14 @@ abstract class AppLocalizations {
   /// No description provided for @aiWatchSearchTitle.
   ///
   /// In en, this message translates to:
-  /// **'AI Watch Search'**
+  /// **'Wrist Reason'**
   String get aiWatchSearchTitle;
+
+  /// No description provided for @aiWatchSearchTitleSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get aiWatchSearchTitleSuffix;
 
   /// No description provided for @aiProUnlimitedLabel.
   ///
@@ -5758,6 +5764,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh balance'**
   String get aiCreditWalletRefreshTooltip;
+
+  /// No description provided for @aiRecapBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Reason'**
+  String get aiRecapBannerTitle;
+
+  /// No description provided for @aiRecapBannerTitleSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get aiRecapBannerTitleSuffix;
+
+  /// No description provided for @aiRecapTeaserUnlocksOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {period} AI Recap unlocks on {date}'**
+  String aiRecapTeaserUnlocksOn(String period, String date);
+
+  /// No description provided for @aiRecapTeaserMinWears.
+  ///
+  /// In en, this message translates to:
+  /// **'Log at least {minWears} wears to unlock your AI Recap ({currentWears}/{minWears} tracked)'**
+  String aiRecapTeaserMinWears(int minWears, int currentWears);
+
+  /// No description provided for @aiRecapReadyHeadlineMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Get an AI summary of your month'**
+  String get aiRecapReadyHeadlineMonthly;
+
+  /// No description provided for @aiRecapReadyHeadlineAnnual.
+  ///
+  /// In en, this message translates to:
+  /// **'Get an AI summary of your year'**
+  String get aiRecapReadyHeadlineAnnual;
+
+  /// No description provided for @aiRecapReadySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discover your standout pieces, streaks, unworn gems, and how your rotation evolved.'**
+  String get aiRecapReadySubtitle;
+
+  /// No description provided for @aiRecapGenerateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate AI Recap'**
+  String get aiRecapGenerateButton;
+
+  /// No description provided for @aiRecapGenerateCostButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate AI Recap ({cost, plural, =1{1 credit} other{{cost} credits}})'**
+  String aiRecapGenerateCostButton(int cost);
+
+  /// No description provided for @aiRecapProBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro · Unlimited'**
+  String get aiRecapProBadge;
+
+  /// No description provided for @aiRecapCreditBalanceChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{balance} / {max} credits'**
+  String aiRecapCreditBalanceChip(int balance, int max);
+
+  /// No description provided for @aiRecapOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to generate your AI Recap.'**
+  String get aiRecapOfflineHint;
+
+  /// No description provided for @aiRecapLoadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing your wrist time...'**
+  String get aiRecapLoadingTitle;
+
+  /// No description provided for @aiRecapLoadingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotting streaks, rotation trends, and neglected gems.'**
+  String get aiRecapLoadingSubtitle;
+
+  /// No description provided for @aiRecapUnwornSpotlightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unworn Spotlight'**
+  String get aiRecapUnwornSpotlightTitle;
+
+  /// No description provided for @aiRecapRotationTipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation Tip'**
+  String get aiRecapRotationTipTitle;
+
+  /// No description provided for @aiRecapMetadataGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Recap · Generated {date}'**
+  String aiRecapMetadataGenerated(String date);
+
+  /// No description provided for @aiRecapCopyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy summary'**
+  String get aiRecapCopyTooltip;
+
+  /// No description provided for @aiRecapShareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share recap card'**
+  String get aiRecapShareTooltip;
+
+  /// No description provided for @aiRecapCopiedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Recap copied to clipboard.'**
+  String get aiRecapCopiedMessage;
+
+  /// No description provided for @aiRecapDataChangedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wear data has changed since this summary was generated.'**
+  String get aiRecapDataChangedNotice;
+
+  /// No description provided for @aiRecapRefreshButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get aiRecapRefreshButton;
+
+  /// No description provided for @aiRecapRefreshingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing...'**
+  String get aiRecapRefreshingLabel;
+
+  /// No description provided for @aiRecapRefreshDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh AI Recap?'**
+  String get aiRecapRefreshDialogTitle;
+
+  /// No description provided for @aiRecapRefreshDialogBodyPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wear logs for this period have changed. Generate a fresh summary using your latest data?'**
+  String get aiRecapRefreshDialogBodyPro;
+
+  /// No description provided for @aiRecapRefreshDialogBodyCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wear logs for this period have changed. Refreshing this summary will use {cost, plural, =1{1 AI credit} other{{cost} AI credits}}.'**
+  String aiRecapRefreshDialogBodyCredits(int cost);
+
+  /// No description provided for @aiRecapRefreshConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Summary'**
+  String get aiRecapRefreshConfirmButton;
+
+  /// No description provided for @aiRecapRegenCooldownMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You recently refreshed this recap. Please wait {hours, plural, =1{about 1 hour} other{about {hours} hours}} before refreshing again.'**
+  String aiRecapRegenCooldownMessage(int hours);
+
+  /// No description provided for @aiRecapRegenCooldownMinutesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You recently refreshed this recap. Please wait {minutes, plural, =1{1 minute} other{{minutes} minutes}} before refreshing again.'**
+  String aiRecapRegenCooldownMinutesMessage(int minutes);
+
+  /// No description provided for @aiRecapRegenLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the maximum refreshes ({max}) for this period.'**
+  String aiRecapRegenLimitMessage(int max);
+
+  /// No description provided for @aiRecapDailyLimitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily AI fair-use limit reached. Please try again tomorrow.'**
+  String get aiRecapDailyLimitMessage;
+
+  /// No description provided for @aiRecapGenericErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t generate your AI Recap right now. Please try again.'**
+  String get aiRecapGenericErrorMessage;
+
+  /// No description provided for @aiRecapRewardGrantedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits added! Ready to generate your AI Recap.'**
+  String get aiRecapRewardGrantedMessage;
 
   /// No description provided for @firstSyncAlertTitle.
   ///
