@@ -3424,6 +3424,70 @@ class AppLocalizationsRu extends AppLocalizations {
       'Credits added! Ready to generate your AI Recap.';
 
   @override
+  String get aiRecapShareSheetTitle => 'Share Recap Card';
+
+  @override
+  String get aiRecapShareFormatPortrait => 'Portrait 4:5';
+
+  @override
+  String get aiRecapShareFormatStory => 'Story 9:16';
+
+  @override
+  String get aiRecapShareToggleSpotlight => 'Unworn spotlight';
+
+  @override
+  String get aiRecapShareToggleTip => 'Rotation tip';
+
+  @override
+  String get aiRecapShareToggleLightTheme => 'Light card';
+
+  @override
+  String get aiRecapShareImageButton => 'Share Image';
+
+  @override
+  String get aiRecapShareSharingLabel => 'Preparing image...';
+
+  @override
+  String get aiRecapShareCopyTextButton => 'Copy Summary Text';
+
+  @override
+  String get aiRecapShareErrorMessage =>
+      'Couldn\'t prepare the share image. Please try again.';
+
+  @override
+  String aiRecapShareCardHeaderSubtitle(String period) {
+    return '$period · Wrist Recap';
+  }
+
+  @override
+  String get aiRecapShareStatWears => 'Wears';
+
+  @override
+  String get aiRecapShareStatWatches => 'Watches';
+
+  @override
+  String get aiRecapShareStatTopShare => 'Top Watch';
+
+  @override
+  String get aiRecapShareStatStreak => 'Best Streak';
+
+  @override
+  String aiRecapShareStatStreakDays(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String get aiRecapShareOtherWatches => 'Other';
+
+  @override
+  String get aiRecapShareTrackedWith => 'Tracked with WristTrack';
+
+  @override
+  String aiRecapShareCaption(String period) {
+    return 'My $period Wrist Recap — tracked with WristTrack';
+  }
+
+  @override
   String get firstSyncAlertTitle => 'Первичная облачная синхронизация';
 
   @override

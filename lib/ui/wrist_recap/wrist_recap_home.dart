@@ -23,7 +23,9 @@ import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/wear_chart.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/status_wear_chart.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/watches_worn_carousel.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_segments/wrist_recap_insights.dart';
+import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/ai_recap_share_sheet.dart';
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/empty_data.dart';
+import 'package:wristcheck/util/helper_classes.dart';
 import 'package:wristcheck/util/recap_insight_payload_builder.dart';
 
 class WristRecapHome extends StatefulWidget {
@@ -265,13 +267,27 @@ class _WristRecapHomeState extends State<WristRecapHome> {
                         RecapInsightPayloadBuilder.isSupportedPeriod(
                           selectedOpt,
                         );
+                final periodHeaderText =
+                    recapController.getRecapHeaderText(context);
                 final Widget? aiInsightBanner = showAiInsightBanner
                     ? AiRecapInsightCard(
                         periodType: selectedOpt,
                         month: recapController.month.value,
                         year: recapController.year.value,
-                        periodHeaderText:
-                            recapController.getRecapHeaderText(context),
+                        periodHeaderText: periodHeaderText,
+                        onSharePressed: (insight) {
+                          AiRecapShareSheet.show(
+                            context,
+                            insight: insight,
+                            periodHeaderText: periodHeaderText,
+                            watchesWorn: List<WornWatchesClass>.from(
+                              recapController.watchesWorn,
+                            ),
+                            payload: aiRecapController.currentPayload.value,
+                            month: recapController.month.value,
+                            year: recapController.year.value,
+                          );
+                        },
                       )
                     : null;
 

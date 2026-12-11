@@ -1418,6 +1418,40 @@
   "aiRecapDailyLimitMessage": "Daily AI fair-use limit reached. Please try again tomorrow.",
   "aiRecapGenericErrorMessage": "Couldn't generate your AI Recap right now. Please try again.",
   "aiRecapRewardGrantedMessage": "Credits added! Ready to generate your AI Recap.",
+  "aiRecapShareSheetTitle": "Share Recap Card",
+  "aiRecapShareFormatPortrait": "Portrait 4:5",
+  "aiRecapShareFormatStory": "Story 9:16",
+  "aiRecapShareToggleSpotlight": "Unworn spotlight",
+  "aiRecapShareToggleTip": "Rotation tip",
+  "aiRecapShareToggleLightTheme": "Light card",
+  "aiRecapShareImageButton": "Share Image",
+  "aiRecapShareSharingLabel": "Preparing image...",
+  "aiRecapShareCopyTextButton": "Copy Summary Text",
+  "aiRecapShareErrorMessage": "Couldn't prepare the share image. Please try again.",
+  "aiRecapShareCardHeaderSubtitle": "{period} · Wrist Recap",
+  "@aiRecapShareCardHeaderSubtitle": {
+    "placeholders": {
+      "period": { "type": "String" }
+    }
+  },
+  "aiRecapShareStatWears": "Wears",
+  "aiRecapShareStatWatches": "Watches",
+  "aiRecapShareStatTopShare": "Top Watch",
+  "aiRecapShareStatStreak": "Best Streak",
+  "aiRecapShareStatStreakDays": "{days}d",
+  "@aiRecapShareStatStreakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "aiRecapShareOtherWatches": "Other",
+  "aiRecapShareTrackedWith": "Tracked with WristTrack",
+  "aiRecapShareCaption": "My {period} Wrist Recap — tracked with WristTrack",
+  "@aiRecapShareCaption": {
+    "placeholders": {
+      "period": { "type": "String" }
+    }
+  },
   "firstSyncAlertTitle": "Initial Cloud Sync",
   "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
   "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",

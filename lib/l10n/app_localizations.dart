@@ -5963,6 +5963,120 @@ abstract class AppLocalizations {
   /// **'Credits added! Ready to generate your AI Recap.'**
   String get aiRecapRewardGrantedMessage;
 
+  /// No description provided for @aiRecapShareSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Recap Card'**
+  String get aiRecapShareSheetTitle;
+
+  /// No description provided for @aiRecapShareFormatPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait 4:5'**
+  String get aiRecapShareFormatPortrait;
+
+  /// No description provided for @aiRecapShareFormatStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story 9:16'**
+  String get aiRecapShareFormatStory;
+
+  /// No description provided for @aiRecapShareToggleSpotlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Unworn spotlight'**
+  String get aiRecapShareToggleSpotlight;
+
+  /// No description provided for @aiRecapShareToggleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation tip'**
+  String get aiRecapShareToggleTip;
+
+  /// No description provided for @aiRecapShareToggleLightTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light card'**
+  String get aiRecapShareToggleLightTheme;
+
+  /// No description provided for @aiRecapShareImageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Image'**
+  String get aiRecapShareImageButton;
+
+  /// No description provided for @aiRecapShareSharingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing image...'**
+  String get aiRecapShareSharingLabel;
+
+  /// No description provided for @aiRecapShareCopyTextButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Summary Text'**
+  String get aiRecapShareCopyTextButton;
+
+  /// No description provided for @aiRecapShareErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t prepare the share image. Please try again.'**
+  String get aiRecapShareErrorMessage;
+
+  /// No description provided for @aiRecapShareCardHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} · Wrist Recap'**
+  String aiRecapShareCardHeaderSubtitle(String period);
+
+  /// No description provided for @aiRecapShareStatWears.
+  ///
+  /// In en, this message translates to:
+  /// **'Wears'**
+  String get aiRecapShareStatWears;
+
+  /// No description provided for @aiRecapShareStatWatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Watches'**
+  String get aiRecapShareStatWatches;
+
+  /// No description provided for @aiRecapShareStatTopShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Watch'**
+  String get aiRecapShareStatTopShare;
+
+  /// No description provided for @aiRecapShareStatStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best Streak'**
+  String get aiRecapShareStatStreak;
+
+  /// No description provided for @aiRecapShareStatStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String aiRecapShareStatStreakDays(int days);
+
+  /// No description provided for @aiRecapShareOtherWatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get aiRecapShareOtherWatches;
+
+  /// No description provided for @aiRecapShareTrackedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracked with WristTrack'**
+  String get aiRecapShareTrackedWith;
+
+  /// No description provided for @aiRecapShareCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'My {period} Wrist Recap — tracked with WristTrack'**
+  String aiRecapShareCaption(String period);
+
   /// No description provided for @firstSyncAlertTitle.
   ///
   /// In en, this message translates to:
