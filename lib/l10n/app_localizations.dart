@@ -6077,6 +6077,60 @@ abstract class AppLocalizations {
   /// **'My {period} Wrist Recap — tracked with WristTrack'**
   String aiRecapShareCaption(String period);
 
+  /// No description provided for @aiRecapShareToggleAiInsights.
+  ///
+  /// In en, this message translates to:
+  /// **'AI insights'**
+  String get aiRecapShareToggleAiInsights;
+
+  /// No description provided for @aiRecapShareCardTitleGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Recap'**
+  String get aiRecapShareCardTitleGeneric;
+
+  /// No description provided for @aiRecapShareBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Rotation'**
+  String get aiRecapShareBreakdownTitle;
+
+  /// No description provided for @aiRecapShareStatWearsPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Wears / Day'**
+  String get aiRecapShareStatWearsPerDay;
+
+  /// No description provided for @aiRecapShareStatTopBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Brand'**
+  String get aiRecapShareStatTopBrand;
+
+  /// No description provided for @aiRecapShareStatTopCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Style'**
+  String get aiRecapShareStatTopCategory;
+
+  /// No description provided for @aiRecapShareStatBought.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} Bought'**
+  String aiRecapShareStatBought(int count);
+
+  /// No description provided for @aiRecapShareStatSold.
+  ///
+  /// In en, this message translates to:
+  /// **'-{count} Sold'**
+  String aiRecapShareStatSold(int count);
+
+  /// No description provided for @aiRecapShareCopiedGenericMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrist Recap copied to clipboard.'**
+  String get aiRecapShareCopiedGenericMessage;
+
   /// No description provided for @firstSyncAlertTitle.
   ///
   /// In en, this message translates to:

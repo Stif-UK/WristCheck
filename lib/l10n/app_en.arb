@@ -1452,6 +1452,25 @@
       "period": { "type": "String" }
     }
   },
+  "aiRecapShareToggleAiInsights": "AI insights",
+  "aiRecapShareCardTitleGeneric": "Wrist Recap",
+  "aiRecapShareBreakdownTitle": "Top Rotation",
+  "aiRecapShareStatWearsPerDay": "Wears / Day",
+  "aiRecapShareStatTopBrand": "Top Brand",
+  "aiRecapShareStatTopCategory": "Top Style",
+  "aiRecapShareStatBought": "+{count} Bought",
+  "@aiRecapShareStatBought": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "aiRecapShareStatSold": "-{count} Sold",
+  "@aiRecapShareStatSold": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "aiRecapShareCopiedGenericMessage": "Wrist Recap copied to clipboard.",
   "firstSyncAlertTitle": "Initial Cloud Sync",
   "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
   "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",

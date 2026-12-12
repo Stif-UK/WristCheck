@@ -27,40 +27,67 @@ typedef AiRecapImageShareCallback = Future<void> Function({
 });
 
 /// Modal bottom sheet that previews [AiRecapShareCard], lets the user customize
-/// aspect ratio & optional sections, and exports a high-resolution PNG or plain
-/// summary text.
+/// aspect ratio & optional sections (with or without an AI summary), and exports
+/// a high-resolution PNG or plain summary text.
 class AiRecapShareSheet extends StatefulWidget {
   const AiRecapShareSheet({
     super.key,
-    required this.insight,
+    this.insight,
+    this.periodType,
     required this.periodHeaderText,
     required this.watchesWorn,
     this.payload,
     this.month,
     this.year,
+    this.startDate,
+    this.endDate,
+    this.topBrand,
+    this.topCategory,
+    this.wearsPerDay,
+    this.boughtCount = 0,
+    this.soldCount = 0,
+    this.initialIncludeAiInsights = true,
     this.initialResolvedImages,
     this.onCaptureImage,
     this.onShareImage,
   });
 
-  final AiRecapInsight insight;
+  final AiRecapInsight? insight;
+  final WristRecapEnums? periodType;
   final String periodHeaderText;
   final List<WornWatchesClass> watchesWorn;
   final RecapConsolidatedPayload? payload;
   final int? month;
   final int? year;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final String? topBrand;
+  final String? topCategory;
+  final double? wearsPerDay;
+  final int boughtCount;
+  final int soldCount;
+  final bool initialIncludeAiInsights;
   final Map<Watches, File?>? initialResolvedImages;
   final AiRecapImageCaptureCallback? onCaptureImage;
   final AiRecapImageShareCallback? onShareImage;
 
   static Future<void> show(
     BuildContext context, {
-    required AiRecapInsight insight,
+    AiRecapInsight? insight,
+    WristRecapEnums? periodType,
     required String periodHeaderText,
     required List<WornWatchesClass> watchesWorn,
     RecapConsolidatedPayload? payload,
     int? month,
     int? year,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? topBrand,
+    String? topCategory,
+    double? wearsPerDay,
+    int boughtCount = 0,
+    int soldCount = 0,
+    bool initialIncludeAiInsights = true,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -72,11 +99,20 @@ class AiRecapShareSheet extends StatefulWidget {
       ),
       builder: (_) => AiRecapShareSheet(
         insight: insight,
+        periodType: periodType,
         periodHeaderText: periodHeaderText,
         watchesWorn: watchesWorn,
         payload: payload,
         month: month,
         year: year,
+        startDate: startDate,
+        endDate: endDate,
+        topBrand: topBrand,
+        topCategory: topCategory,
+        wearsPerDay: wearsPerDay,
+        boughtCount: boughtCount,
+        soldCount: soldCount,
+        initialIncludeAiInsights: initialIncludeAiInsights,
       ),
     );
   }
@@ -90,6 +126,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
   final GlobalKey _shareButtonKey = GlobalKey();
 
   AiRecapShareFormat _format = AiRecapShareFormat.portrait4x5;
+  late bool _showAiInsights;
   late bool _showUnwornSpotlight;
   late bool _showRotationTip;
   bool _lightTheme = false;
@@ -98,22 +135,27 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
   late Map<Watches, File?> _resolvedImages;
   ScaffoldMessengerState? _scaffoldMessenger;
 
+  bool get _hasInsight => widget.insight != null;
+
+  bool get _isAiActive => _hasInsight && _showAiInsights;
+
   bool get _hasUnwornSpotlight =>
-      widget.insight.unwornSpotlight != null &&
-      widget.insight.unwornSpotlight!.trim().isNotEmpty;
+      widget.insight?.unwornSpotlight != null &&
+      widget.insight!.unwornSpotlight!.trim().isNotEmpty;
 
   bool get _hasRotationTip =>
-      widget.insight.rotationTip != null &&
-      widget.insight.rotationTip!.trim().isNotEmpty;
+      widget.insight?.rotationTip != null &&
+      widget.insight!.rotationTip!.trim().isNotEmpty;
 
-  String get _periodTypeAnalyticsValue =>
-      widget.insight.periodType == WristRecapEnums.annually
-          ? 'annually'
-          : 'monthly';
+  WristRecapEnums get _effectivePeriodType =>
+      widget.periodType ?? widget.insight?.periodType ?? WristRecapEnums.monthly;
+
+  String get _periodTypeAnalyticsValue => _effectivePeriodType.name;
 
   @override
   void initState() {
     super.initState();
+    _showAiInsights = _hasInsight && widget.initialIncludeAiInsights;
     _showUnwornSpotlight = _hasUnwornSpotlight;
     _showRotationTip = false;
     _resolvedImages = Map<Watches, File?>.from(
@@ -124,6 +166,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     _resolveAsyncImages();
     _logEvent('ai_recap_share_opened', {
       'period_type': _periodTypeAnalyticsValue,
+      'has_ai_insight': _hasInsight ? 'true' : 'false',
     });
   }
 
@@ -204,6 +247,26 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     }
   }
 
+  AiRecapShareData _buildShareData() {
+    return AiRecapShareData.fromRecap(
+      insight: widget.insight,
+      periodType: _effectivePeriodType,
+      periodHeaderText: widget.periodHeaderText,
+      watchesWorn: widget.watchesWorn,
+      payload: widget.payload,
+      resolvedImages: _resolvedImages,
+      month: widget.month,
+      year: widget.year,
+      startDate: widget.startDate,
+      endDate: widget.endDate,
+      topBrand: widget.topBrand,
+      topCategory: widget.topCategory,
+      wearsPerDay: widget.wearsPerDay,
+      boughtCount: widget.boughtCount,
+      soldCount: widget.soldCount,
+    );
+  }
+
   Future<void> _logEvent(String name, Map<String, Object> params) async {
     try {
       await FirebaseAnalytics.instance.logEvent(
@@ -230,7 +293,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     return origin & renderBox.size;
   }
 
-  Future<void> _handleShareImage() async {
+  Future<void> _handleShareImage(AiRecapShareData shareData) async {
     if (_isSharing) return;
     final l10n = AppLocalizations.of(context)!;
     final caption = l10n.aiRecapShareCaption(widget.periodHeaderText);
@@ -264,8 +327,11 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
         );
       } else {
         final tempDir = await getTemporaryDirectory();
-        final safePeriodKey = widget.insight.periodKey
-            .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+        final rawKey = shareData.periodKey.isNotEmpty
+            ? shareData.periodKey
+            : _periodTypeAnalyticsValue;
+        final safePeriodKey =
+            rawKey.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
         final filePath =
             '${tempDir.path}/wristtrack_recap_${safePeriodKey}_${_format.analyticsName}.png';
         final file = File(filePath);
@@ -283,9 +349,10 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
       await _logEvent('ai_recap_share_exported', {
         'format': _format.analyticsName,
         'period_type': _periodTypeAnalyticsValue,
+        'include_ai_insight': _isAiActive ? 'true' : 'false',
       });
     } catch (e) {
-      debugPrint('Error exporting AI Recap share card: $e');
+      debugPrint('Error exporting Wrist Recap share card: $e');
       if (mounted) {
         _showSnackBar(l10n.aiRecapShareErrorMessage);
       }
@@ -298,15 +365,20 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     }
   }
 
-  Future<void> _handleCopyText() async {
+  Future<void> _handleCopyText(AiRecapShareData shareData) async {
     final l10n = AppLocalizations.of(context)!;
-    final plainText = widget.insight.toPlainText(widget.periodHeaderText);
+    final plainText = shareData.toPlainText(includeAiInsights: _isAiActive);
     await Clipboard.setData(ClipboardData(text: plainText));
     await _logEvent('ai_recap_copied', {
       'period_type': _periodTypeAnalyticsValue,
+      'include_ai_insight': _isAiActive ? 'true' : 'false',
     });
     if (!mounted) return;
-    _showSnackBar(l10n.aiRecapCopiedMessage);
+    _showSnackBar(
+      _isAiActive
+          ? l10n.aiRecapCopiedMessage
+          : l10n.aiRecapShareCopiedGenericMessage,
+    );
   }
 
   @override
@@ -316,15 +388,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     final screenHeight = MediaQuery.sizeOf(context).height;
     final double previewMaxHeight = (screenHeight * 0.44).clamp(220.0, 420.0);
 
-    final shareData = AiRecapShareData.fromRecap(
-      insight: widget.insight,
-      periodHeaderText: widget.periodHeaderText,
-      watchesWorn: widget.watchesWorn,
-      payload: widget.payload,
-      resolvedImages: _resolvedImages,
-      month: widget.month,
-      year: widget.year,
-    );
+    final shareData = _buildShareData();
 
     return Center(
       heightFactor: 1.0,
@@ -375,6 +439,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
                         child: AiRecapShareCard(
                           data: shareData,
                           format: _format,
+                          showAiInsights: _isAiActive,
                           showUnwornSpotlight: _showUnwornSpotlight,
                           showRotationTip: _showRotationTip,
                           lightTheme: _lightTheme,
@@ -412,7 +477,17 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
                 runSpacing: 6,
                 alignment: WrapAlignment.center,
                 children: [
-                  if (_hasUnwornSpotlight)
+                  if (_hasInsight)
+                    FilterChip(
+                      label: Text(l10n.aiRecapShareToggleAiInsights),
+                      selected: _showAiInsights,
+                      onSelected: (selected) {
+                        setState(() {
+                          _showAiInsights = selected;
+                        });
+                      },
+                    ),
+                  if (_isAiActive && _hasUnwornSpotlight)
                     FilterChip(
                       label: Text(l10n.aiRecapShareToggleSpotlight),
                       selected: _showUnwornSpotlight,
@@ -422,7 +497,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
                         });
                       },
                     ),
-                  if (_hasRotationTip)
+                  if (_isAiActive && _hasRotationTip)
                     FilterChip(
                       label: Text(l10n.aiRecapShareToggleTip),
                       selected: _showRotationTip,
@@ -446,7 +521,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
               const SizedBox(height: 16),
               FilledButton.icon(
                 key: _shareButtonKey,
-                onPressed: _isSharing ? null : _handleShareImage,
+                onPressed: _isSharing ? null : () => _handleShareImage(shareData),
                 icon: _isSharing
                     ? const SizedBox(
                         width: 18,
@@ -465,7 +540,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: _handleCopyText,
+                onPressed: () => _handleCopyText(shareData),
                 icon: const Icon(Icons.copy_outlined, size: 18),
                 label: Text(l10n.aiRecapShareCopyTextButton),
               ),

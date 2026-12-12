@@ -3461,6 +3461,38 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get aiRecapShareToggleAiInsights => 'AI insights';
+
+  @override
+  String get aiRecapShareCardTitleGeneric => 'Wrist Recap';
+
+  @override
+  String get aiRecapShareBreakdownTitle => 'Top Rotation';
+
+  @override
+  String get aiRecapShareStatWearsPerDay => 'Wears / Day';
+
+  @override
+  String get aiRecapShareStatTopBrand => 'Top Brand';
+
+  @override
+  String get aiRecapShareStatTopCategory => 'Top Style';
+
+  @override
+  String aiRecapShareStatBought(int count) {
+    return '+$count Bought';
+  }
+
+  @override
+  String aiRecapShareStatSold(int count) {
+    return '-$count Sold';
+  }
+
+  @override
+  String get aiRecapShareCopiedGenericMessage =>
+      'Wrist Recap copied to clipboard.';
+
+  @override
   String get firstSyncAlertTitle => 'Pierwsza synchronizacja z chmurą';
 
   @override

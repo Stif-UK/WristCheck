@@ -283,6 +283,53 @@ void main() {
         );
       },
     );
+
+    for (final format in AiRecapShareFormat.values) {
+      for (final lightTheme in [false, true]) {
+        testWidgets(
+          'renders stats-only breakdown without overflow for ${format.name} (lightTheme=$lightTheme) with long names & movement',
+          (tester) async {
+            tester.view.physicalSize = const Size(800, 900);
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+
+            final data = AiRecapShareData(
+              insight: null,
+              periodType: WristRecapEnums.allData,
+              periodHeaderText: 'All Data',
+              totalWears: 245,
+              uniqueWatchesWorn: 12,
+              topWatchSharePercent: 32.0,
+              longestStreakDays: 14,
+              topWatches: longWatches,
+              topBrand: 'A. Lange & Söhne Glashütte i/SA',
+              topCategory: 'Mechanical Flyback Chronograph',
+              wearsPerDay: 1.4,
+              boughtCount: 3,
+              soldCount: 2,
+            );
+
+            await tester.pumpWidget(
+              _wrapApp(
+                AiRecapShareCard(
+                  data: data,
+                  format: format,
+                  lightTheme: lightTheme,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(tester.takeException(), isNull);
+            expect(find.byType(WristReasonTitle), findsNothing);
+            expect(find.text('Wrist Recap'), findsOneWidget);
+            expect(find.text('Top Rotation'), findsOneWidget);
+            expect(find.text('+3 Bought · -2 Sold'), findsOneWidget);
+          },
+        );
+      }
+    }
   });
 
   group('AiRecapShareSheet interactions', () {
@@ -402,6 +449,155 @@ void main() {
 
         expect(copiedClipboard, insight.toPlainText('November 2026'));
         expect(find.text('AI Recap copied to clipboard.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Dismiss the snackbar before tapping buttons at the bottom of the compact viewport
+        ScaffoldMessenger.of(
+          tester.element(find.byType(AiRecapShareSheet)),
+        ).hideCurrentSnackBar();
+        await tester.pumpAndSettle();
+
+        // Toggle AI insights OFF -> hides spotlight/tip chips & switches to stats-only card
+        await tester.ensureVisible(find.text('AI insights'));
+        await tester.tap(find.text('AI insights'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Unworn spotlight'), findsNothing);
+        expect(find.text('Rotation tip'), findsNothing);
+        expect(find.byType(WristReasonTitle), findsNothing);
+        expect(find.text('Wrist Recap'), findsOneWidget);
+        expect(find.text('Top Rotation'), findsOneWidget);
+
+        // Copy Summary Text now exports stats-only text
+        await tester.ensureVisible(find.text('Copy Summary Text'));
+        await tester.tap(find.text('Copy Summary Text'));
+        await tester.pumpAndSettle();
+
+        expect(copiedClipboard, contains('November 2026 — Wrist Recap'));
+        expect(copiedClipboard, contains('Omega Speedmaster'));
+        expect(find.text('Wrist Recap copied to clipboard.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'works without AI insight across non-monthly periods (last30days) with stats-only breakdown',
+      (tester) async {
+        tester.view.physicalSize = const Size(375, 667);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        String? copiedClipboard;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copiedClipboard = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+        });
+
+        AiRecapShareFormat? sharedFormat;
+
+        final now = DateTime.now();
+        final w1 = _makeWatch(
+          manufacturer: 'A. Lange & Söhne',
+          model: 'Datograph Up/Down Lumen Platinum',
+          wears: [
+            now.subtract(const Duration(days: 3)),
+            now.subtract(const Duration(days: 2)),
+            now.subtract(const Duration(days: 1)),
+          ],
+        );
+        final w2 = _makeWatch(
+          manufacturer: 'Seiko',
+          model: 'SPB143 Prospex Diver',
+          wears: [now.subtract(const Duration(days: 5))],
+        );
+        final w3 = _makeWatch(
+          manufacturer: 'Cartier',
+          model: 'Tank Must Large',
+          wears: [now.subtract(const Duration(days: 7))],
+        );
+        final w4 = _makeWatch(
+          manufacturer: 'Rolex',
+          model: 'Explorer 124270',
+          wears: [now.subtract(const Duration(days: 9))],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: AiRecapShareSheet(
+                insight: null,
+                periodType: WristRecapEnums.last30days,
+                periodHeaderText: 'Last 30 Days',
+                watchesWorn: [
+                  WornWatchesClass(w1, 3, '50.0'),
+                  WornWatchesClass(w2, 1, '16.7'),
+                  WornWatchesClass(w3, 1, '16.7'),
+                  WornWatchesClass(w4, 1, '16.7'),
+                ],
+                topBrand: 'A. Lange & Söhne',
+                topCategory: 'Chronograph',
+                wearsPerDay: 0.2,
+                boughtCount: 1,
+                soldCount: 1,
+                onCaptureImage: (_) async =>
+                    Uint8List.fromList([137, 80, 78, 71]),
+                onShareImage: ({
+                  required bytes,
+                  required format,
+                  required caption,
+                  required sharePositionOrigin,
+                }) async {
+                  sharedFormat = format;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // AI-specific chips & branding must not appear when no AI insight exists.
+        expect(find.text('AI insights'), findsNothing);
+        expect(find.text('Unworn spotlight'), findsNothing);
+        expect(find.text('Rotation tip'), findsNothing);
+        expect(find.byType(WristReasonTitle), findsNothing);
+        expect(find.text('Wrist Recap'), findsOneWidget);
+        expect(find.text('Last 30 Days'), findsOneWidget);
+        expect(find.text('Top Rotation'), findsOneWidget);
+        expect(find.text('+1 Bought · -1 Sold'), findsOneWidget);
+
+        // Switch to Story 9:16 and Light card — zero overflow
+        await tester.ensureVisible(find.text('Story 9:16'));
+        await tester.tap(find.text('Story 9:16'));
+        await tester.tap(find.text('Light card'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        // Share image works without AI insight
+        await tester.ensureVisible(find.text('Share Image'));
+        await tester.tap(find.text('Share Image'));
+        await tester.pumpAndSettle();
+        expect(sharedFormat, AiRecapShareFormat.story9x16);
+
+        // Copy Summary Text produces stats-only summary
+        await tester.ensureVisible(find.text('Copy Summary Text'));
+        await tester.tap(find.text('Copy Summary Text'));
+        await tester.pumpAndSettle();
+        expect(copiedClipboard, contains('Last 30 Days — Wrist Recap'));
+        expect(copiedClipboard, contains('6 wears · 4 watches'));
+        expect(copiedClipboard, contains('Top Brand: A. Lange & Söhne'));
+        expect(copiedClipboard, contains('+1 bought'));
+        expect(find.text('Wrist Recap copied to clipboard.'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

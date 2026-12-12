@@ -125,7 +125,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "de": [
@@ -254,7 +263,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "es": [
@@ -384,7 +402,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "fr": [
@@ -513,7 +540,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "it": [
@@ -642,7 +678,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "pl": [
@@ -761,7 +806,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "pt": [
@@ -880,7 +934,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "pt_BR": [
@@ -999,7 +1062,16 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ],
 
   "ru": [
@@ -1128,6 +1200,15 @@
     "aiRecapShareStatStreakDays",
     "aiRecapShareOtherWatches",
     "aiRecapShareTrackedWith",
-    "aiRecapShareCaption"
+    "aiRecapShareCaption",
+    "aiRecapShareToggleAiInsights",
+    "aiRecapShareCardTitleGeneric",
+    "aiRecapShareBreakdownTitle",
+    "aiRecapShareStatWearsPerDay",
+    "aiRecapShareStatTopBrand",
+    "aiRecapShareStatTopCategory",
+    "aiRecapShareStatBought",
+    "aiRecapShareStatSold",
+    "aiRecapShareCopiedGenericMessage"
   ]
 }

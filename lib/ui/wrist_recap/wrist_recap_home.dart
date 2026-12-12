@@ -7,6 +7,8 @@ import 'package:wristcheck/controllers/ai_recap_insight_controller.dart';
 import 'package:wristcheck/controllers/language_controller.dart';
 import 'package:wristcheck/controllers/wrist_recap_controller.dart';
 import 'package:wristcheck/controllers/wristcheck_controller.dart';
+import 'package:wristcheck/l10n/app_localizations.dart';
+import 'package:wristcheck/model/ai_recap_insight.dart';
 import 'package:wristcheck/model/enums/wrist_recap_enums.dart';
 import 'package:wristcheck/ui/widgets/bottomsheets/wrist_recap_bottomsheet.dart';
 import 'package:wristcheck/ui/widgets/responsive_two_column_grid.dart';
@@ -144,14 +146,74 @@ class _WristRecapHomeState extends State<WristRecapHome> {
     );
   }
 
+  void _openShareSheet(
+    BuildContext context, {
+    AiRecapInsight? insightOverride,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final selectedOpt = recapController.selectedRecapOption.value;
+    final periodHeaderText = recapController.getRecapHeaderText(context);
+    final wornList = List<WornWatchesClass>.from(recapController.watchesWorn);
+    final totalWears =
+        wornList.fold<int>(0, (sum, item) => sum + item.count);
+    final daysInPeriod = recapController.getDaysInPeriod();
+    final double? wearsPerDay =
+        daysInPeriod > 0 && totalWears > 0 ? totalWears / daysInPeriod : null;
+    final topBrand = recapController.brandsWorn.isNotEmpty
+        ? recapController.brandsWorn.first.manufacturer
+        : null;
+    final rawTopCategory = recapController.categoriesWorn.isNotEmpty
+        ? recapController.categoriesWorn.first.category
+        : null;
+    final topCategory = (rawTopCategory != null &&
+            (l10n == null || rawTopCategory != l10n.unknown))
+        ? rawTopCategory
+        : null;
+    final isAiSupported =
+        RecapInsightPayloadBuilder.isSupportedPeriod(selectedOpt);
+    final insight = insightOverride ??
+        (isAiSupported ? aiRecapController.currentInsight.value : null);
+
+    AiRecapShareSheet.show(
+      context,
+      insight: insight,
+      periodType: selectedOpt,
+      periodHeaderText: periodHeaderText,
+      watchesWorn: wornList,
+      payload: isAiSupported ? aiRecapController.currentPayload.value : null,
+      month: recapController.month.value,
+      year: recapController.year.value,
+      startDate: recapController.startDate.value,
+      endDate: recapController.endDate.value,
+      topBrand: topBrand,
+      topCategory: topCategory,
+      wearsPerDay: wearsPerDay,
+      boughtCount: recapController.watchesBought.length,
+      soldCount: recapController.watchesSold.length,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Wrist Recap"),
         actions: [
+          Obx(() {
+            final hasData = _dataExists(
+              recapController.watchesWorn.isNotEmpty,
+              recapController.watchesBought.isNotEmpty,
+              recapController.watchesSold.isNotEmpty,
+            );
+            if (!hasData) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(Icons.share_outlined),
+              tooltip: AppLocalizations.of(context)?.aiRecapShareTooltip,
+              onPressed: () => _openShareSheet(context),
+            );
+          }),
           Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.only(right: 8.0),
             child: IconButton(
               icon: const FaIcon(FontAwesomeIcons.sliders),
               onPressed: () {
@@ -275,19 +337,10 @@ class _WristRecapHomeState extends State<WristRecapHome> {
                         month: recapController.month.value,
                         year: recapController.year.value,
                         periodHeaderText: periodHeaderText,
-                        onSharePressed: (insight) {
-                          AiRecapShareSheet.show(
-                            context,
-                            insight: insight,
-                            periodHeaderText: periodHeaderText,
-                            watchesWorn: List<WornWatchesClass>.from(
-                              recapController.watchesWorn,
-                            ),
-                            payload: aiRecapController.currentPayload.value,
-                            month: recapController.month.value,
-                            year: recapController.year.value,
-                          );
-                        },
+                        onSharePressed: (insight) => _openShareSheet(
+                          context,
+                          insightOverride: insight,
+                        ),
                       )
                     : null;
 

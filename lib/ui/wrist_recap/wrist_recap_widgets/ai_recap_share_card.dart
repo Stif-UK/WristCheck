@@ -75,38 +75,113 @@ class AiRecapShareWatchItem {
   }
 }
 
-/// Immutable presentation data required to render [AiRecapShareCard].
+/// Immutable presentation data required to render [AiRecapShareCard], supporting
+/// both AI-enhanced recaps ([insight] != null) and stats-only recaps across
+/// every [WristRecapEnums] period.
 @immutable
 class AiRecapShareData {
   const AiRecapShareData({
-    required this.insight,
+    this.insight,
+    this.periodType = WristRecapEnums.monthly,
+    String? periodKey,
     required this.periodHeaderText,
     required this.totalWears,
     required this.uniqueWatchesWorn,
     required this.topWatchSharePercent,
     required this.longestStreakDays,
     required this.topWatches,
-  });
+    this.topBrand,
+    this.topCategory,
+    this.wearsPerDay,
+    this.boughtCount = 0,
+    this.soldCount = 0,
+  }) : _explicitPeriodKey = periodKey;
 
-  final AiRecapInsight insight;
+  final AiRecapInsight? insight;
+  final WristRecapEnums periodType;
+  final String? _explicitPeriodKey;
   final String periodHeaderText;
   final int totalWears;
   final int uniqueWatchesWorn;
   final double topWatchSharePercent;
   final int longestStreakDays;
   final List<AiRecapShareWatchItem> topWatches;
+  final String? topBrand;
+  final String? topCategory;
+  final double? wearsPerDay;
+  final int boughtCount;
+  final int soldCount;
+
+  String get periodKey => _explicitPeriodKey ?? insight?.periodKey ?? '';
+
+  /// Formats a clean plain-text recap suitable for Copy / forum pasting.
+  ///
+  /// When [includeAiInsights] is true and [insight] is present, delegates to
+  /// [AiRecapInsight.toPlainText]. Otherwise formats a clean stats-only summary.
+  String toPlainText({bool includeAiInsights = true}) {
+    if (includeAiInsights && insight != null) {
+      return insight!.toPlainText(periodHeaderText);
+    }
+
+    final buffer = StringBuffer();
+    buffer.writeln('$periodHeaderText — Wrist Recap');
+    buffer.writeln();
+
+    final summaryParts = <String>[
+      '$totalWears ${totalWears == 1 ? 'wear' : 'wears'}',
+      '$uniqueWatchesWorn ${uniqueWatchesWorn == 1 ? 'watch' : 'watches'}',
+      if (longestStreakDays > 0) '${longestStreakDays}d best streak',
+    ];
+    buffer.writeln(summaryParts.join(' · '));
+
+    if (topWatches.isNotEmpty) {
+      buffer.writeln();
+      for (int i = 0; i < topWatches.take(5).length; i++) {
+        final w = topWatches[i];
+        buffer.writeln(
+          '${i + 1}. ${w.label} — ${w.wearCount}× (${w.sharePercent.round()}%)',
+        );
+      }
+    }
+
+    final extras = <String>[
+      if (topBrand != null && topBrand!.trim().isNotEmpty)
+        'Top Brand: ${topBrand!.trim()}',
+      if (topCategory != null && topCategory!.trim().isNotEmpty)
+        'Top Style: ${topCategory!.trim()}',
+      if (boughtCount > 0) '+$boughtCount bought',
+      if (soldCount > 0) '-$soldCount sold',
+    ];
+    if (extras.isNotEmpty) {
+      buffer.writeln();
+      buffer.writeln(extras.join(' · '));
+    }
+
+    return buffer.toString().trim();
+  }
 
   /// Builds [AiRecapShareData] from live WristRecap data and optional
-  /// [RecapConsolidatedPayload] (used for accurate streak & summary numbers).
+  /// [AiRecapInsight] / [RecapConsolidatedPayload].
   factory AiRecapShareData.fromRecap({
-    required AiRecapInsight insight,
+    AiRecapInsight? insight,
+    WristRecapEnums? periodType,
     required String periodHeaderText,
     required List<WornWatchesClass> watchesWorn,
     RecapConsolidatedPayload? payload,
     Map<Watches, File?> resolvedImages = const {},
     int? month,
     int? year,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? topBrand,
+    String? topCategory,
+    double? wearsPerDay,
+    int boughtCount = 0,
+    int soldCount = 0,
   }) {
+    final effectivePeriodType =
+        periodType ?? insight?.periodType ?? WristRecapEnums.monthly;
+
     final sorted = List<WornWatchesClass>.from(watchesWorn)
       ..sort((a, b) => b.count.compareTo(a.count));
 
@@ -124,7 +199,7 @@ class AiRecapShareData {
             0);
 
     final topItems = <AiRecapShareWatchItem>[];
-    for (final entry in sorted.take(5)) {
+    for (final entry in sorted.take(6)) {
       final share = totalWears > 0 ? (entry.count / totalWears) * 100.0 : 0.0;
       final label = '${entry.watch.manufacturer} ${entry.watch.model}'.trim();
       topItems.add(
@@ -141,7 +216,7 @@ class AiRecapShareData {
     if (topItems.isEmpty && payload != null) {
       final rawWorn = payload.summaryData['wornWatches'];
       if (rawWorn is List) {
-        for (final item in rawWorn.take(5)) {
+        for (final item in rawWorn.take(6)) {
           if (item is Map) {
             final label =
                 '${item['manufacturer'] ?? ''} ${item['model'] ?? ''}'.trim();
@@ -174,21 +249,89 @@ class AiRecapShareData {
     if (longestStreak == 0 && sorted.isNotEmpty) {
       longestStreak = _computeLongestStreakFromWorn(
         sorted,
-        periodType: insight.periodType,
+        periodType: effectivePeriodType,
         month: month,
         year: year,
+        startDate: startDate,
+        endDate: endDate,
       );
     }
 
+    final resolvedKey = _resolvePeriodKey(
+      insight: insight,
+      periodType: effectivePeriodType,
+      month: month,
+      year: year,
+    );
+
+    final resolvedTopBrand = _cleanOptional(topBrand) ??
+        (sorted.isNotEmpty ? _cleanOptional(sorted.first.watch.manufacturer) : null);
+
     return AiRecapShareData(
       insight: insight,
+      periodType: effectivePeriodType,
+      periodKey: resolvedKey,
       periodHeaderText: periodHeaderText,
       totalWears: totalWears,
       uniqueWatchesWorn: uniqueWatches,
       topWatchSharePercent: topShare,
       longestStreakDays: longestStreak,
       topWatches: topItems,
+      topBrand: resolvedTopBrand,
+      topCategory: _cleanOptional(topCategory),
+      wearsPerDay: wearsPerDay,
+      boughtCount: boughtCount,
+      soldCount: soldCount,
     );
+  }
+
+  static String? _cleanOptional(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  static String _resolvePeriodKey({
+    required AiRecapInsight? insight,
+    required WristRecapEnums periodType,
+    int? month,
+    int? year,
+  }) {
+    if (insight != null && insight.periodKey.isNotEmpty) {
+      return insight.periodKey;
+    }
+    switch (periodType) {
+      case WristRecapEnums.monthly:
+        if (year != null && month != null) {
+          return RecapInsightPayloadBuilder.formatPeriodKey(
+            periodType,
+            month: month,
+            year: year,
+          );
+        }
+        return 'monthly';
+      case WristRecapEnums.annually:
+        if (year != null) {
+          return RecapInsightPayloadBuilder.formatPeriodKey(
+            periodType,
+            month: 1,
+            year: year,
+          );
+        }
+        return 'annually';
+      case WristRecapEnums.last30days:
+        return '30d';
+      case WristRecapEnums.last90days:
+        return '90d';
+      case WristRecapEnums.last365days:
+        return '365d';
+      case WristRecapEnums.allData:
+        return 'all_time';
+      case WristRecapEnums.sinceLastPurchase:
+        return 'since_purchase';
+      case WristRecapEnums.betweenDates:
+        return 'custom';
+    }
   }
 
   static int _extractLongestStreakFromPayload(
@@ -212,16 +355,54 @@ class AiRecapShareData {
     required WristRecapEnums periodType,
     int? month,
     int? year,
+    DateTime? startDate,
+    DateTime? endDate,
   }) {
+    final now = WristCheckConfig.getNow();
+    final today = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    DateTime? rangeStart;
+    DateTime? rangeEnd;
+
+    switch (periodType) {
+      case WristRecapEnums.last30days:
+        rangeStart = DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 30));
+        rangeEnd = today;
+      case WristRecapEnums.last90days:
+        rangeStart = DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 90));
+        rangeEnd = today;
+      case WristRecapEnums.last365days:
+        rangeStart = DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 365));
+        rangeEnd = today;
+      case WristRecapEnums.betweenDates:
+        if (startDate != null && endDate != null) {
+          rangeStart = DateTime(startDate.year, startDate.month, startDate.day);
+          rangeEnd =
+              DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+        }
+      case WristRecapEnums.monthly:
+      case WristRecapEnums.annually:
+      case WristRecapEnums.allData:
+      case WristRecapEnums.sinceLastPurchase:
+        break;
+    }
+
     int maxStreak = 0;
     for (final entry in worn) {
       final wears = entry.watch.wearList.where((d) {
-        if (year != null && d.year != year) return false;
-        if (periodType == WristRecapEnums.monthly &&
-            month != null &&
-            d.month != month) {
-          return false;
+        if (periodType == WristRecapEnums.monthly) {
+          if (year != null && d.year != year) return false;
+          if (month != null && d.month != month) return false;
+          return true;
         }
+        if (periodType == WristRecapEnums.annually) {
+          if (year != null && d.year != year) return false;
+          return true;
+        }
+        if (rangeStart != null && d.isBefore(rangeStart)) return false;
+        if (rangeEnd != null && d.isAfter(rangeEnd)) return false;
         return true;
       }).toList();
       if (wears.isEmpty) continue;
@@ -234,7 +415,8 @@ class AiRecapShareData {
 }
 
 /// Self-contained, fixed-size shareable graphic card displaying the user's top
-/// worn watches, mini stats, wear-share bar, and AI Recap insight.
+/// worn watches, mini stats, wear-share bar, and either an AI Recap insight or
+/// a ranked rotation & collection stats breakdown.
 ///
 /// Designed for crisp PNG capture at [AiRecapShareFormat.logicalSize] with
 /// strict overflow protection across both Portrait (4:5) and Story (9:16).
@@ -243,6 +425,7 @@ class AiRecapShareCard extends StatelessWidget {
     super.key,
     required this.data,
     this.format = AiRecapShareFormat.portrait4x5,
+    this.showAiInsights = true,
     this.showUnwornSpotlight = true,
     this.showRotationTip = false,
     this.lightTheme = false,
@@ -250,6 +433,7 @@ class AiRecapShareCard extends StatelessWidget {
 
   final AiRecapShareData data;
   final AiRecapShareFormat format;
+  final bool showAiInsights;
   final bool showUnwornSpotlight;
   final bool showRotationTip;
   final bool lightTheme;
@@ -260,6 +444,7 @@ class AiRecapShareCard extends StatelessWidget {
     Color(0xFF6C8EAD), // Steel slate blue
     Color(0xFFD97757), // Copper terracotta
     Color(0xFF5FA896), // Sage patina
+    Color(0xFF9B8AC4), // Muted horology violet
   ];
 
   @override
@@ -269,11 +454,14 @@ class AiRecapShareCard extends StatelessWidget {
     final bool isStory = format == AiRecapShareFormat.story9x16;
     final palette = _ShareCardPalette.fromBrightness(lightTheme: lightTheme);
     final insight = data.insight;
+    final bool hasActiveAiInsight = showAiInsights && insight != null;
 
-    final bool displaySpotlight = showUnwornSpotlight &&
+    final bool displaySpotlight = hasActiveAiInsight &&
+        showUnwornSpotlight &&
         insight.unwornSpotlight != null &&
         insight.unwornSpotlight!.trim().isNotEmpty;
-    final bool displayTip = showRotationTip &&
+    final bool displayTip = hasActiveAiInsight &&
+        showRotationTip &&
         insight.rotationTip != null &&
         insight.rotationTip!.trim().isNotEmpty;
 
@@ -295,13 +483,17 @@ class AiRecapShareCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: isStory ? 18 : 18,
+              horizontal: 18,
               vertical: isStory ? 18 : 16,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(l10n, palette),
+                _buildHeader(
+                  l10n,
+                  palette,
+                  hasActiveAiInsight: hasActiveAiInsight,
+                ),
                 SizedBox(height: isStory ? 14 : 10),
                 if (data.topWatches.isNotEmpty) ...[
                   _buildHeroWatches(palette, isStory: isStory),
@@ -310,16 +502,27 @@ class AiRecapShareCard extends StatelessWidget {
                 _buildStatsAndBar(l10n, palette, isStory: isStory),
                 SizedBox(height: isStory ? 14 : 10),
                 Expanded(
-                  child: _buildInsightBlock(
-                    l10n,
-                    palette,
-                    isStory: isStory,
-                    displaySpotlight: displaySpotlight,
-                    displayTip: displayTip,
-                  ),
+                  child: hasActiveAiInsight
+                      ? _buildInsightBlock(
+                          l10n,
+                          palette,
+                          insight: insight,
+                          isStory: isStory,
+                          displaySpotlight: displaySpotlight,
+                          displayTip: displayTip,
+                        )
+                      : _buildStatsBreakdownBlock(
+                          l10n,
+                          palette,
+                          isStory: isStory,
+                        ),
                 ),
                 SizedBox(height: isStory ? 10 : 8),
-                _buildFooter(l10n, palette),
+                _buildFooter(
+                  l10n,
+                  palette,
+                  hasActiveAiInsight: hasActiveAiInsight,
+                ),
               ],
             ),
           ),
@@ -328,7 +531,11 @@ class AiRecapShareCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(AppLocalizations l10n, _ShareCardPalette palette) {
+  Widget _buildHeader(
+    AppLocalizations l10n,
+    _ShareCardPalette palette, {
+    required bool hasActiveAiInsight,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -337,27 +544,55 @@ class AiRecapShareCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              WristReasonTitle(
-                brandTitle: l10n.aiRecapBannerTitle,
-                suffix: l10n.aiRecapBannerTitleSuffix,
-                style: TextStyle(
-                  color: palette.accent,
-                  fontSize: 16,
-                  height: 1.15,
+              if (hasActiveAiInsight) ...[
+                WristReasonTitle(
+                  brandTitle: l10n.aiRecapBannerTitle,
+                  suffix: l10n.aiRecapBannerTitleSuffix,
+                  style: TextStyle(
+                    color: palette.accent,
+                    fontSize: 16,
+                    height: 1.15,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                l10n.aiRecapShareCardHeaderSubtitle(data.periodHeaderText),
-                style: TextStyle(
-                  color: palette.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.1,
+                const SizedBox(height: 2),
+                Text(
+                  l10n.aiRecapShareCardHeaderSubtitle(data.periodHeaderText),
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              ] else ...[
+                Text(
+                  l10n.aiRecapShareCardTitleGeneric,
+                  style: TextStyle(
+                    fontFamily: WristReasonTitle.brandFontFamily,
+                    color: palette.accent,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    height: 1.15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  data.periodHeaderText,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ],
           ),
         ),
@@ -830,11 +1065,11 @@ class AiRecapShareCard extends StatelessWidget {
   Widget _buildInsightBlock(
     AppLocalizations l10n,
     _ShareCardPalette palette, {
+    required AiRecapInsight insight,
     required bool isStory,
     required bool displaySpotlight,
     required bool displayTip,
   }) {
-    final insight = data.insight;
     final int optionalSectionsCount =
         (displaySpotlight ? 1 : 0) + (displayTip ? 1 : 0);
 
@@ -988,10 +1223,286 @@ class AiRecapShareCard extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter(AppLocalizations l10n, _ShareCardPalette palette) {
+  Widget _buildStatsBreakdownBlock(
+    AppLocalizations l10n,
+    _ShareCardPalette palette, {
+    required bool isStory,
+  }) {
+    final highlightPills = _buildHighlightPills(
+      l10n,
+      palette,
+      maxPills: isStory ? 4 : 3,
+    );
+    final bool hasPills = highlightPills.isNotEmpty;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isStory ? 12 : 11,
+        vertical: isStory ? 11 : 9,
+      ),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.surfaceBorder),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double titleBudget = data.topWatches.isNotEmpty ? 20.0 : 0.0;
+          final double pillsBudget = hasPills ? (isStory ? 52.0 : 48.0) : 0.0;
+          final double rowBudget = isStory ? 30.0 : 28.0;
+          final double availableForRows =
+              (constraints.maxHeight - titleBudget - pillsBudget).clamp(0, 400);
+          final int maxRows = (availableForRows / rowBudget)
+              .floor()
+              .clamp(0, isStory ? 6 : 4);
+          final rows = data.topWatches.take(maxRows).toList();
+          final double maxShare = rows.isNotEmpty
+              ? rows.first.sharePercent.clamp(1.0, 100.0)
+              : 100.0;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (rows.isNotEmpty) ...[
+                Text(
+                  l10n.aiRecapShareBreakdownTitle,
+                  style: TextStyle(
+                    color: palette.textMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    height: 1.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: isStory ? 6 : 5),
+                for (int i = 0; i < rows.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      bottom: i == rows.length - 1 ? 0 : (isStory ? 6 : 4),
+                    ),
+                    child: _buildRankedWatchRow(
+                      rows[i],
+                      rank: i + 1,
+                      color: _segmentPalette[i % _segmentPalette.length],
+                      fillRatio:
+                          (rows[i].sharePercent / maxShare).clamp(0.06, 1.0),
+                      palette: palette,
+                      isStory: isStory,
+                    ),
+                  ),
+              ],
+              if (hasPills) ...[
+                const Spacer(),
+                Container(
+                  height: 1,
+                  margin: EdgeInsets.only(bottom: isStory ? 7 : 5),
+                  color: palette.surfaceBorder,
+                ),
+                Row(
+                  children: [
+                    for (int i = 0; i < highlightPills.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(child: highlightPills[i]),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRankedWatchRow(
+    AiRecapShareWatchItem item, {
+    required int rank,
+    required Color color,
+    required double fillRatio,
+    required _ShareCardPalette palette,
+    required bool isStory,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            SizedBox(
+              width: 18,
+              child: Text(
+                '#$rank',
+                style: TextStyle(
+                  color: rank == 1 ? palette.accent : palette.textMuted,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                item.label,
+                style: TextStyle(
+                  color: palette.textPrimary,
+                  fontSize: isStory ? 11 : 10.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '${item.wearCount}× · ${item.sharePercent.round()}%',
+              style: TextStyle(
+                color: palette.textSecondary,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                height: 1.1,
+              ),
+              maxLines: 1,
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: Container(
+            height: 4,
+            width: double.infinity,
+            color: palette.chipBackground,
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: fillRatio,
+              child: Container(color: color),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildHighlightPills(
+    AppLocalizations l10n,
+    _ShareCardPalette palette, {
+    required int maxPills,
+  }) {
+    final pills = <Widget>[];
+
+    if (data.topBrand != null && data.topBrand!.isNotEmpty) {
+      pills.add(
+        _buildHighlightPill(
+          label: l10n.aiRecapShareStatTopBrand,
+          value: data.topBrand!,
+          palette: palette,
+        ),
+      );
+    }
+    if (data.topCategory != null && data.topCategory!.isNotEmpty) {
+      pills.add(
+        _buildHighlightPill(
+          label: l10n.aiRecapShareStatTopCategory,
+          value: data.topCategory!,
+          palette: palette,
+        ),
+      );
+    }
+    if (data.boughtCount > 0 || data.soldCount > 0) {
+      final parts = <String>[
+        if (data.boughtCount > 0) l10n.aiRecapShareStatBought(data.boughtCount),
+        if (data.soldCount > 0) l10n.aiRecapShareStatSold(data.soldCount),
+      ];
+      pills.add(
+        _buildHighlightPill(
+          label: l10n.collectionMovementTitle,
+          value: parts.join(' · '),
+          palette: palette,
+          highlightAccent: true,
+        ),
+      );
+    }
+    if (data.wearsPerDay != null && data.wearsPerDay! > 0) {
+      pills.add(
+        _buildHighlightPill(
+          label: l10n.aiRecapShareStatWearsPerDay,
+          value: data.wearsPerDay!.toStringAsFixed(1),
+          palette: palette,
+        ),
+      );
+    }
+
+    return pills.take(maxPills).toList();
+  }
+
+  Widget _buildHighlightPill({
+    required String label,
+    required String value,
+    required _ShareCardPalette palette,
+    bool highlightAccent = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+      decoration: BoxDecoration(
+        color: highlightAccent
+            ? palette.accent.withValues(alpha: lightTheme ? 0.10 : 0.14)
+            : palette.chipBackground,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: palette.textMuted,
+              fontSize: 8.5,
+              fontWeight: FontWeight.w600,
+              height: 1.1,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 1.5),
+          Text(
+            value,
+            style: TextStyle(
+              color: highlightAccent ? palette.accent : palette.textPrimary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(
+    AppLocalizations l10n,
+    _ShareCardPalette palette, {
+    required bool hasActiveAiInsight,
+  }) {
+    final footerBadge =
+        data.periodType == WristRecapEnums.monthly ||
+                data.periodType == WristRecapEnums.annually
+            ? data.periodKey
+            : '';
+
     return Row(
       children: [
-        Icon(Icons.auto_awesome, size: 12, color: palette.accent),
+        Icon(
+          hasActiveAiInsight ? Icons.auto_awesome : Icons.watch_outlined,
+          size: 12,
+          color: palette.accent,
+        ),
         const SizedBox(width: 5),
         Expanded(
           child: Text(
@@ -1006,14 +1517,15 @@ class AiRecapShareCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        Text(
-          data.insight.periodKey,
-          style: TextStyle(
-            color: palette.textMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
+        if (footerBadge.isNotEmpty)
+          Text(
+            footerBadge,
+            style: TextStyle(
+              color: palette.textMuted,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
       ],
     );
   }
