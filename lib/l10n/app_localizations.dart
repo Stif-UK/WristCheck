@@ -6131,6 +6131,24 @@ abstract class AppLocalizations {
   /// **'Wrist Recap copied to clipboard.'**
   String get aiRecapShareCopiedGenericMessage;
 
+  /// No description provided for @aiRecapSharePhotoBackgroundChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo background'**
+  String get aiRecapSharePhotoBackgroundChip;
+
+  /// No description provided for @aiRecapShareRecropBackgroundChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-crop photo'**
+  String get aiRecapShareRecropBackgroundChip;
+
+  /// No description provided for @aiRecapSharePickPhotoErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the selected photo. Please try again.'**
+  String get aiRecapSharePickPhotoErrorMessage;
+
   /// No description provided for @firstSyncAlertTitle.
   ///
   /// In en, this message translates to:

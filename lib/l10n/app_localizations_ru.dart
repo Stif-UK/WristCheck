@@ -3520,6 +3520,16 @@ class AppLocalizationsRu extends AppLocalizations {
       'Wrist Recap copied to clipboard.';
 
   @override
+  String get aiRecapSharePhotoBackgroundChip => 'Photo background';
+
+  @override
+  String get aiRecapShareRecropBackgroundChip => 'Re-crop photo';
+
+  @override
+  String get aiRecapSharePickPhotoErrorMessage =>
+      'Couldn\'t load the selected photo. Please try again.';
+
+  @override
   String get firstSyncAlertTitle => 'Первичная облачная синхронизация';
 
   @override

@@ -134,7 +134,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "de": [
@@ -272,7 +275,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "es": [
@@ -411,7 +417,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "fr": [
@@ -549,7 +558,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "it": [
@@ -687,7 +699,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "pl": [
@@ -815,7 +830,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "pt": [
@@ -943,7 +961,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "pt_BR": [
@@ -1071,7 +1092,10 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ],
 
   "ru": [
@@ -1209,6 +1233,9 @@
     "aiRecapShareStatTopCategory",
     "aiRecapShareStatBought",
     "aiRecapShareStatSold",
-    "aiRecapShareCopiedGenericMessage"
+    "aiRecapShareCopiedGenericMessage",
+    "aiRecapSharePhotoBackgroundChip",
+    "aiRecapShareRecropBackgroundChip",
+    "aiRecapSharePickPhotoErrorMessage"
   ]
 }

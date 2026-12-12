@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
@@ -26,6 +27,16 @@ typedef AiRecapImageShareCallback = Future<void> Function({
   required Rect? sharePositionOrigin,
 });
 
+typedef AiRecapPickBackgroundCallback
+    = Future<({File sourceFile, File croppedFile})?> Function(
+  AiRecapShareFormat format,
+);
+
+typedef AiRecapRecropBackgroundCallback = Future<File?> Function(
+  File sourceFile,
+  AiRecapShareFormat format,
+);
+
 /// Modal bottom sheet that previews [AiRecapShareCard], lets the user customize
 /// aspect ratio & optional sections (with or without an AI summary), and exports
 /// a high-resolution PNG or plain summary text.
@@ -48,8 +59,11 @@ class AiRecapShareSheet extends StatefulWidget {
     this.soldCount = 0,
     this.initialIncludeAiInsights = true,
     this.initialResolvedImages,
+    this.initialBackgroundImageProvider,
     this.onCaptureImage,
     this.onShareImage,
+    this.onPickBackgroundImage,
+    this.onRecropBackgroundImage,
   });
 
   final AiRecapInsight? insight;
@@ -68,8 +82,11 @@ class AiRecapShareSheet extends StatefulWidget {
   final int soldCount;
   final bool initialIncludeAiInsights;
   final Map<Watches, File?>? initialResolvedImages;
+  final ImageProvider? initialBackgroundImageProvider;
   final AiRecapImageCaptureCallback? onCaptureImage;
   final AiRecapImageShareCallback? onShareImage;
+  final AiRecapPickBackgroundCallback? onPickBackgroundImage;
+  final AiRecapRecropBackgroundCallback? onRecropBackgroundImage;
 
   static Future<void> show(
     BuildContext context, {
@@ -131,6 +148,12 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
   late bool _showRotationTip;
   bool _lightTheme = false;
   bool _isSharing = false;
+  bool _isPickingBackground = false;
+
+  File? _rawBackgroundFile;
+  File? _croppedBackgroundFile;
+  AiRecapShareFormat? _croppedBackgroundFormat;
+  ImageProvider? _customBackgroundProvider;
 
   late Map<Watches, File?> _resolvedImages;
   ScaffoldMessengerState? _scaffoldMessenger;
@@ -138,6 +161,12 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
   bool get _hasInsight => widget.insight != null;
 
   bool get _isAiActive => _hasInsight && _showAiInsights;
+
+  bool get _hasCustomBackground =>
+      _croppedBackgroundFile != null || _customBackgroundProvider != null;
+
+  bool get _canRecropBackground =>
+      _rawBackgroundFile != null && _croppedBackgroundFormat != _format;
 
   bool get _hasUnwornSpotlight =>
       widget.insight?.unwornSpotlight != null &&
@@ -158,6 +187,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     _showAiInsights = _hasInsight && widget.initialIncludeAiInsights;
     _showUnwornSpotlight = _hasUnwornSpotlight;
     _showRotationTip = false;
+    _customBackgroundProvider = widget.initialBackgroundImageProvider;
     _resolvedImages = Map<Watches, File?>.from(
       widget.initialResolvedImages ?? const {},
     );
@@ -304,6 +334,15 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
     });
 
     try {
+      if (widget.onCaptureImage == null &&
+          _croppedBackgroundFile != null &&
+          _croppedBackgroundFile!.existsSync() &&
+          mounted) {
+        try {
+          await precacheImage(FileImage(_croppedBackgroundFile!), context);
+        } catch (_) {}
+      }
+
       final Uint8List? bytes = widget.onCaptureImage != null
           ? await widget.onCaptureImage!(_format)
           : await _screenshotController.capture(
@@ -350,6 +389,7 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
         'format': _format.analyticsName,
         'period_type': _periodTypeAnalyticsValue,
         'include_ai_insight': _isAiActive ? 'true' : 'false',
+        'has_custom_background': _hasCustomBackground ? 'true' : 'false',
       });
     } catch (e) {
       debugPrint('Error exporting Wrist Recap share card: $e');
@@ -363,6 +403,117 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
         });
       }
     }
+  }
+
+  void _warmBackgroundImageCache(File file) {
+    if (!file.existsSync() || !mounted) return;
+    final provider = FileImage(file);
+    provider.evict();
+    precacheImage(provider, context).catchError((_) {});
+  }
+
+  Future<void> _handlePickBackgroundPhoto() async {
+    if (_isPickingBackground) return;
+    final l10n = AppLocalizations.of(context)!;
+    final targetFormat = _format;
+
+    setState(() {
+      _isPickingBackground = true;
+    });
+
+    try {
+      final result = widget.onPickBackgroundImage != null
+          ? await widget.onPickBackgroundImage!(targetFormat)
+          : await ImagesUtil.pickAndCropImageWithAspectRatio(
+              aspectRatio: CropAspectRatio(
+                ratioX: targetFormat.cropRatioX,
+                ratioY: targetFormat.cropRatioY,
+              ),
+              maxWidth: targetFormat.exportMaxWidth,
+              maxHeight: targetFormat.exportMaxHeight,
+            );
+
+      if (!mounted || result == null) return;
+
+      _warmBackgroundImageCache(result.croppedFile);
+
+      setState(() {
+        _rawBackgroundFile = result.sourceFile;
+        _croppedBackgroundFile = result.croppedFile;
+        _croppedBackgroundFormat = targetFormat;
+        _customBackgroundProvider = null;
+      });
+
+      await _logEvent('ai_recap_share_bg_selected', {
+        'format': targetFormat.analyticsName,
+      });
+    } catch (e) {
+      debugPrint('Error picking/cropping share card background: $e');
+      if (mounted) {
+        _showSnackBar(l10n.aiRecapSharePickPhotoErrorMessage);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPickingBackground = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleRecropBackgroundPhoto() async {
+    final sourceFile = _rawBackgroundFile;
+    if (_isPickingBackground || sourceFile == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final targetFormat = _format;
+
+    setState(() {
+      _isPickingBackground = true;
+    });
+
+    try {
+      final croppedFile = widget.onRecropBackgroundImage != null
+          ? await widget.onRecropBackgroundImage!(sourceFile, targetFormat)
+          : await ImagesUtil.cropImageWithAspectRatio(
+              sourceFile,
+              aspectRatio: CropAspectRatio(
+                ratioX: targetFormat.cropRatioX,
+                ratioY: targetFormat.cropRatioY,
+              ),
+              maxWidth: targetFormat.exportMaxWidth,
+              maxHeight: targetFormat.exportMaxHeight,
+            );
+
+      if (!mounted || croppedFile == null) return;
+
+      _warmBackgroundImageCache(croppedFile);
+
+      setState(() {
+        _croppedBackgroundFile = croppedFile;
+        _croppedBackgroundFormat = targetFormat;
+        _customBackgroundProvider = null;
+      });
+    } catch (e) {
+      debugPrint('Error re-cropping share card background: $e');
+      if (mounted) {
+        _showSnackBar(l10n.aiRecapSharePickPhotoErrorMessage);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPickingBackground = false;
+        });
+      }
+    }
+  }
+
+  void _handleClearBackgroundPhoto() {
+    setState(() {
+      _rawBackgroundFile = null;
+      _croppedBackgroundFile = null;
+      _croppedBackgroundFormat = null;
+      _customBackgroundProvider = null;
+    });
   }
 
   Future<void> _handleCopyText(AiRecapShareData shareData) async {
@@ -443,6 +594,8 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
                           showUnwornSpotlight: _showUnwornSpotlight,
                           showRotationTip: _showRotationTip,
                           lightTheme: _lightTheme,
+                          backgroundImageFile: _croppedBackgroundFile,
+                          backgroundImageProvider: _customBackgroundProvider,
                         ),
                       ),
                     ),
@@ -516,6 +669,33 @@ class _AiRecapShareSheetState extends State<AiRecapShareSheet> {
                       });
                     },
                   ),
+                  InputChip(
+                    avatar: _isPickingBackground
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.photo_library_outlined, size: 16),
+                    label: Text(l10n.aiRecapSharePhotoBackgroundChip),
+                    selected: _hasCustomBackground,
+                    showCheckmark: false,
+                    deleteIcon: const Icon(Icons.close, size: 16),
+                    onPressed: _isPickingBackground
+                        ? null
+                        : _handlePickBackgroundPhoto,
+                    onDeleted: _hasCustomBackground
+                        ? _handleClearBackgroundPhoto
+                        : null,
+                  ),
+                  if (_canRecropBackground)
+                    ActionChip(
+                      avatar: const Icon(Icons.crop, size: 16),
+                      label: Text(l10n.aiRecapShareRecropBackgroundChip),
+                      onPressed: _isPickingBackground
+                          ? null
+                          : _handleRecropBackgroundPhoto,
+                    ),
                 ],
               ),
               const SizedBox(height: 16),

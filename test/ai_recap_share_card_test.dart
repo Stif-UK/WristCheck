@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,19 @@ import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/ai_recap_share_car
 import 'package:wristcheck/ui/wrist_recap/wrist_recap_widgets/ai_recap_share_sheet.dart';
 import 'package:wristcheck/util/helper_classes.dart';
 import 'package:wristcheck/util/recap_insight_payload_builder.dart';
+
+/// Valid 1x1 transparent PNG bytes for widget/file image testing.
+final Uint8List _kTestPngBytes = Uint8List.fromList(<int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+  0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+  0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+  0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+  0x42, 0x60, 0x82,
+]);
 
 Watches _makeWatch({
   required String manufacturer,
@@ -598,6 +613,213 @@ void main() {
         expect(copiedClipboard, contains('Top Brand: A. Lange & Söhne'));
         expect(copiedClipboard, contains('+1 bought'));
         expect(find.text('Wrist Recap copied to clipboard.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'renders custom background photo with header/footer pill surrounds and zero overflow across formats & modes',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final bgProvider = MemoryImage(_kTestPngBytes);
+
+        for (final format in AiRecapShareFormat.values) {
+          for (final includeAi in [true, false]) {
+            for (final lightTheme in [false, true]) {
+              final data = AiRecapShareData(
+                insight: includeAi ? _makeInsight() : null,
+                periodType: WristRecapEnums.monthly,
+                periodHeaderText: 'November 2026',
+                totalWears: 28,
+                uniqueWatchesWorn: 5,
+                topWatchSharePercent: 42.0,
+                longestStreakDays: 7,
+                topWatches: const [
+                  AiRecapShareWatchItem(
+                    label: 'Omega Speedmaster Professional Moonwatch',
+                    wearCount: 12,
+                    sharePercent: 42.9,
+                  ),
+                  AiRecapShareWatchItem(
+                    label: 'Seiko Prospex SPB143 Diver',
+                    wearCount: 8,
+                    sharePercent: 28.6,
+                  ),
+                  AiRecapShareWatchItem(
+                    label: 'Cartier Tank Must Large',
+                    wearCount: 5,
+                    sharePercent: 17.9,
+                  ),
+                  AiRecapShareWatchItem(
+                    label: 'Rolex Explorer 124270',
+                    wearCount: 3,
+                    sharePercent: 10.7,
+                  ),
+                ],
+                topBrand: 'Omega',
+                topCategory: 'Chronograph',
+                wearsPerDay: 0.9,
+                boughtCount: 1,
+              );
+
+              await tester.pumpWidget(
+                _wrapApp(
+                  AiRecapShareCard(
+                    data: data,
+                    format: format,
+                    showAiInsights: includeAi,
+                    showUnwornSpotlight: true,
+                    showRotationTip: true,
+                    lightTheme: lightTheme,
+                    backgroundImageProvider: bgProvider,
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+
+              expect(tester.takeException(), isNull);
+              expect(
+                find.byKey(const Key('share_card_background_image')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const Key('share_card_header_pill')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const Key('share_card_footer_pill')),
+                findsOneWidget,
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'picks photo cropped to active format, offers re-crop on format switch, and clears cleanly',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 820);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final tempDir = Directory.systemTemp.createTempSync('wc_share_bg_');
+        addTearDown(() {
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+        final sourceFile = File('${tempDir.path}/source.png')
+          ..writeAsBytesSync(_kTestPngBytes);
+        final cropped4x5 = File('${tempDir.path}/crop_4x5.png')
+          ..writeAsBytesSync(_kTestPngBytes);
+        final cropped9x16 = File('${tempDir.path}/crop_9x16.png')
+          ..writeAsBytesSync(_kTestPngBytes);
+
+        AiRecapShareFormat? pickedFormat;
+        AiRecapShareFormat? recroppedFormat;
+        File? recroppedSource;
+
+        final w1 = _makeWatch(
+          manufacturer: 'Omega',
+          model: 'Speedmaster',
+          wears: [DateTime(2026, 11, 1), DateTime(2026, 11, 2)],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: AiRecapShareSheet(
+                insight: _makeInsight(),
+                periodHeaderText: 'November 2026',
+                watchesWorn: [WornWatchesClass(w1, 2, '100.0')],
+                month: 11,
+                year: 2026,
+                onPickBackgroundImage: (format) async {
+                  pickedFormat = format;
+                  return (sourceFile: sourceFile, croppedFile: cropped4x5);
+                },
+                onRecropBackgroundImage: (source, format) async {
+                  recroppedSource = source;
+                  recroppedFormat = format;
+                  return cropped9x16;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Initially no background image or pill surrounds
+        expect(
+          find.byKey(const Key('share_card_background_image')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('share_card_header_pill')), findsNothing);
+        expect(find.text('Re-crop photo'), findsNothing);
+
+        // Pick photo while Portrait 4:5 is active
+        await tester.ensureVisible(find.text('Photo background'));
+        await tester.tap(find.text('Photo background'));
+        await tester.pumpAndSettle();
+
+        expect(pickedFormat, AiRecapShareFormat.portrait4x5);
+        expect(
+          find.byKey(const Key('share_card_background_image')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('share_card_header_pill')), findsOneWidget);
+        expect(find.byKey(const Key('share_card_footer_pill')), findsOneWidget);
+        expect(find.text('Re-crop photo'), findsNothing);
+
+        // Switch format to Story 9:16 -> Re-crop photo chip appears
+        await tester.ensureVisible(find.text('Story 9:16'));
+        await tester.tap(find.text('Story 9:16'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Re-crop photo'), findsOneWidget);
+
+        // Tap Re-crop photo -> crops original sourceFile to Story 9:16
+        await tester.ensureVisible(find.text('Re-crop photo'));
+        await tester.tap(find.text('Re-crop photo'));
+        await tester.pumpAndSettle();
+
+        expect(recroppedSource?.path, sourceFile.path);
+        expect(recroppedFormat, AiRecapShareFormat.story9x16);
+        expect(find.text('Re-crop photo'), findsNothing);
+        expect(
+          tester
+              .widget<AiRecapShareCard>(find.byType(AiRecapShareCard))
+              .backgroundImageFile
+              ?.path,
+          cropped9x16.path,
+        );
+
+        // Clear photo via InputChip delete icon
+        final chipFinder = find.ancestor(
+          of: find.text('Photo background'),
+          matching: find.byType(InputChip),
+        );
+        final deleteIconFinder = find.descendant(
+          of: chipFinder,
+          matching: find.byIcon(Icons.close),
+        );
+        await tester.ensureVisible(deleteIconFinder);
+        await tester.tap(deleteIconFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('share_card_background_image')),
+          findsNothing,
+        );
+        expect(find.byKey(const Key('share_card_header_pill')), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

@@ -46,6 +46,28 @@ extension AiRecapShareFormatMeta on AiRecapShareFormat {
         return 'story_9_16';
     }
   }
+
+  double get cropRatioX {
+    switch (this) {
+      case AiRecapShareFormat.portrait4x5:
+        return 4;
+      case AiRecapShareFormat.story9x16:
+        return 9;
+    }
+  }
+
+  double get cropRatioY {
+    switch (this) {
+      case AiRecapShareFormat.portrait4x5:
+        return 5;
+      case AiRecapShareFormat.story9x16:
+        return 16;
+    }
+  }
+
+  int get exportMaxWidth => (logicalSize.width * exportPixelRatio).round();
+
+  int get exportMaxHeight => (logicalSize.height * exportPixelRatio).round();
 }
 
 /// Visual representation of a single watch included on the share card.
@@ -429,6 +451,8 @@ class AiRecapShareCard extends StatelessWidget {
     this.showUnwornSpotlight = true,
     this.showRotationTip = false,
     this.lightTheme = false,
+    this.backgroundImageFile,
+    this.backgroundImageProvider,
   });
 
   final AiRecapShareData data;
@@ -437,6 +461,8 @@ class AiRecapShareCard extends StatelessWidget {
   final bool showUnwornSpotlight;
   final bool showRotationTip;
   final bool lightTheme;
+  final File? backgroundImageFile;
+  final ImageProvider? backgroundImageProvider;
 
   static const List<Color> _segmentPalette = [
     Color(0xFF39A5C0), // WristTrack teal
@@ -447,12 +473,26 @@ class AiRecapShareCard extends StatelessWidget {
     Color(0xFF9B8AC4), // Muted horology violet
   ];
 
+  ImageProvider? _resolveBackgroundProvider() {
+    if (backgroundImageProvider != null) return backgroundImageProvider;
+    final file = backgroundImageFile;
+    if (file != null && file.existsSync()) {
+      return FileImage(file);
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final size = format.logicalSize;
     final bool isStory = format == AiRecapShareFormat.story9x16;
-    final palette = _ShareCardPalette.fromBrightness(lightTheme: lightTheme);
+    final bgProvider = _resolveBackgroundProvider();
+    final bool hasBackgroundImage = bgProvider != null;
+    final palette = _ShareCardPalette.fromBrightness(
+      lightTheme: lightTheme,
+      hasBackgroundImage: hasBackgroundImage,
+    );
     final insight = data.insight;
     final bool hasActiveAiInsight = showAiInsights && insight != null;
 
@@ -464,6 +504,13 @@ class AiRecapShareCard extends StatelessWidget {
         showRotationTip &&
         insight.rotationTip != null &&
         insight.rotationTip!.trim().isNotEmpty;
+
+    final double sectionGap = isStory
+        ? (hasBackgroundImage ? 12 : 14)
+        : (hasBackgroundImage ? 8 : 10);
+    final double verticalPadding = isStory
+        ? (hasBackgroundImage ? 16 : 18)
+        : (hasBackgroundImage ? 13 : 16);
 
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
@@ -481,50 +528,78 @@ class AiRecapShareCard extends StatelessWidget {
             border: Border.all(color: palette.outerBorder, width: 1.2),
           ),
           clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: isStory ? 18 : 16,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(
-                  l10n,
-                  palette,
-                  hasActiveAiInsight: hasActiveAiInsight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (hasBackgroundImage) ...[
+                Positioned.fill(
+                  child: Image(
+                    key: const Key('share_card_background_image'),
+                    image: bgProvider,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
                 ),
-                SizedBox(height: isStory ? 14 : 10),
-                if (data.topWatches.isNotEmpty) ...[
-                  _buildHeroWatches(palette, isStory: isStory),
-                  SizedBox(height: isStory ? 14 : 10),
-                ],
-                _buildStatsAndBar(l10n, palette, isStory: isStory),
-                SizedBox(height: isStory ? 14 : 10),
-                Expanded(
-                  child: hasActiveAiInsight
-                      ? _buildInsightBlock(
-                          l10n,
-                          palette,
-                          insight: insight,
-                          isStory: isStory,
-                          displaySpotlight: displaySpotlight,
-                          displayTip: displayTip,
-                        )
-                      : _buildStatsBreakdownBlock(
-                          l10n,
-                          palette,
-                          isStory: isStory,
-                        ),
-                ),
-                SizedBox(height: isStory ? 10 : 8),
-                _buildFooter(
-                  l10n,
-                  palette,
-                  hasActiveAiInsight: hasActiveAiInsight,
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [palette.scrimTop, palette.scrimBottom],
+                      ),
+                    ),
+                  ),
                 ),
               ],
-            ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: verticalPadding,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeader(
+                      l10n,
+                      palette,
+                      hasActiveAiInsight: hasActiveAiInsight,
+                      hasBackgroundImage: hasBackgroundImage,
+                    ),
+                    SizedBox(height: sectionGap),
+                    if (data.topWatches.isNotEmpty) ...[
+                      _buildHeroWatches(palette, isStory: isStory),
+                      SizedBox(height: sectionGap),
+                    ],
+                    _buildStatsAndBar(l10n, palette, isStory: isStory),
+                    SizedBox(height: sectionGap),
+                    Expanded(
+                      child: hasActiveAiInsight
+                          ? _buildInsightBlock(
+                              l10n,
+                              palette,
+                              insight: insight,
+                              isStory: isStory,
+                              displaySpotlight: displaySpotlight,
+                              displayTip: displayTip,
+                            )
+                          : _buildStatsBreakdownBlock(
+                              l10n,
+                              palette,
+                              isStory: isStory,
+                            ),
+                    ),
+                    SizedBox(height: isStory ? 9 : 7),
+                    _buildFooter(
+                      l10n,
+                      palette,
+                      hasActiveAiInsight: hasActiveAiInsight,
+                      hasBackgroundImage: hasBackgroundImage,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -535,74 +610,97 @@ class AiRecapShareCard extends StatelessWidget {
     AppLocalizations l10n,
     _ShareCardPalette palette, {
     required bool hasActiveAiInsight,
+    required bool hasBackgroundImage,
   }) {
+    final Widget titleColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (hasActiveAiInsight) ...[
+          WristReasonTitle(
+            brandTitle: l10n.aiRecapBannerTitle,
+            suffix: l10n.aiRecapBannerTitleSuffix,
+            style: TextStyle(
+              color: palette.accent,
+              fontSize: 16,
+              height: 1.15,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.aiRecapShareCardHeaderSubtitle(data.periodHeaderText),
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ] else ...[
+          Text(
+            l10n.aiRecapShareCardTitleGeneric,
+            style: TextStyle(
+              fontFamily: WristReasonTitle.brandFontFamily,
+              color: palette.accent,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              height: 1.15,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            data.periodHeaderText,
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+
+    final Widget titleSection = hasBackgroundImage
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              key: const Key('share_card_header_pill'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: palette.pillSurface,
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: palette.pillBorder),
+                boxShadow: palette.panelShadows,
+              ),
+              child: titleColumn,
+            ),
+          )
+        : titleColumn;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (hasActiveAiInsight) ...[
-                WristReasonTitle(
-                  brandTitle: l10n.aiRecapBannerTitle,
-                  suffix: l10n.aiRecapBannerTitleSuffix,
-                  style: TextStyle(
-                    color: palette.accent,
-                    fontSize: 16,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.aiRecapShareCardHeaderSubtitle(data.periodHeaderText),
-                  style: TextStyle(
-                    color: palette.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ] else ...[
-                Text(
-                  l10n.aiRecapShareCardTitleGeneric,
-                  style: TextStyle(
-                    fontFamily: WristReasonTitle.brandFontFamily,
-                    color: palette.accent,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                    height: 1.15,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  data.periodHeaderText,
-                  style: TextStyle(
-                    color: palette.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
-        ),
+        Expanded(child: titleSection),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
-            color: palette.surface,
+            color: hasBackgroundImage ? palette.pillSurface : palette.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: palette.surfaceBorder),
+            border: Border.all(
+              color: hasBackgroundImage
+                  ? palette.pillBorder
+                  : palette.surfaceBorder,
+            ),
+            boxShadow: palette.panelShadows,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -674,6 +772,7 @@ class AiRecapShareCard extends StatelessWidget {
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: palette.accent.withValues(alpha: 0.45)),
+        boxShadow: palette.panelShadows,
       ),
       child: Row(
         children: [
@@ -739,6 +838,7 @@ class AiRecapShareCard extends StatelessWidget {
               : palette.surfaceBorder,
           width: isFirst ? 1.2 : 1.0,
         ),
+        boxShadow: palette.panelShadows,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -874,6 +974,7 @@ class AiRecapShareCard extends StatelessWidget {
         color: palette.surface,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: palette.surfaceBorder),
+        boxShadow: palette.panelShadows,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1094,6 +1195,7 @@ class AiRecapShareCard extends StatelessWidget {
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: palette.surfaceBorder),
+        boxShadow: palette.panelShadows,
       ),
       clipBehavior: Clip.hardEdge,
       child: Column(
@@ -1245,6 +1347,7 @@ class AiRecapShareCard extends StatelessWidget {
         color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: palette.surfaceBorder),
+        boxShadow: palette.panelShadows,
       ),
       clipBehavior: Clip.hardEdge,
       child: LayoutBuilder(
@@ -1489,6 +1592,7 @@ class AiRecapShareCard extends StatelessWidget {
     AppLocalizations l10n,
     _ShareCardPalette palette, {
     required bool hasActiveAiInsight,
+    required bool hasBackgroundImage,
   }) {
     final footerBadge =
         data.periodType == WristRecapEnums.monthly ||
@@ -1496,7 +1600,11 @@ class AiRecapShareCard extends StatelessWidget {
             ? data.periodKey
             : '';
 
-    return Row(
+    final footerTextColor =
+        hasBackgroundImage ? palette.textSecondary : palette.textMuted;
+
+    final Widget footerRow = Row(
+      mainAxisSize: hasBackgroundImage ? MainAxisSize.max : MainAxisSize.max,
       children: [
         Icon(
           hasActiveAiInsight ? Icons.auto_awesome : Icons.watch_outlined,
@@ -1508,7 +1616,7 @@ class AiRecapShareCard extends StatelessWidget {
           child: Text(
             l10n.aiRecapShareTrackedWith,
             style: TextStyle(
-              color: palette.textMuted,
+              color: footerTextColor,
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.2,
@@ -1521,12 +1629,28 @@ class AiRecapShareCard extends StatelessWidget {
           Text(
             footerBadge,
             style: TextStyle(
-              color: palette.textMuted,
+              color: footerTextColor,
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
           ),
       ],
+    );
+
+    if (!hasBackgroundImage) {
+      return footerRow;
+    }
+
+    return Container(
+      key: const Key('share_card_footer_pill'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+      decoration: BoxDecoration(
+        color: palette.pillSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.pillBorder),
+        boxShadow: palette.panelShadows,
+      ),
+      child: footerRow,
     );
   }
 }
@@ -1538,6 +1662,8 @@ class _ShareCardPalette {
     required this.outerBorder,
     required this.surface,
     required this.surfaceBorder,
+    required this.pillSurface,
+    required this.pillBorder,
     required this.placeholderBg,
     required this.chipBackground,
     required this.textPrimary,
@@ -1546,6 +1672,9 @@ class _ShareCardPalette {
     required this.accent,
     required this.goldAccent,
     required this.otherBarColor,
+    required this.scrimTop,
+    required this.scrimBottom,
+    required this.panelShadows,
   });
 
   final Color bgTop;
@@ -1553,6 +1682,8 @@ class _ShareCardPalette {
   final Color outerBorder;
   final Color surface;
   final Color surfaceBorder;
+  final Color pillSurface;
+  final Color pillBorder;
   final Color placeholderBg;
   final Color chipBackground;
   final Color textPrimary;
@@ -1561,40 +1692,92 @@ class _ShareCardPalette {
   final Color accent;
   final Color goldAccent;
   final Color otherBarColor;
+  final Color scrimTop;
+  final Color scrimBottom;
+  final List<BoxShadow> panelShadows;
 
-  factory _ShareCardPalette.fromBrightness({required bool lightTheme}) {
+  factory _ShareCardPalette.fromBrightness({
+    required bool lightTheme,
+    required bool hasBackgroundImage,
+  }) {
     final accent = WristCheckConfig.getWCColour();
     if (lightTheme) {
       return _ShareCardPalette(
         bgTop: const Color(0xFFF7FAFC),
         bgBottom: const Color(0xFFE9F2F5),
-        outerBorder: const Color(0xFFCBDEE5),
-        surface: Colors.white,
-        surfaceBorder: const Color(0xFFDCE8ED),
-        placeholderBg: const Color(0xFFF0F5F8),
-        chipBackground: const Color(0xFFE4EEF2),
+        outerBorder: hasBackgroundImage
+            ? Colors.white.withValues(alpha: 0.45)
+            : const Color(0xFFCBDEE5),
+        surface: hasBackgroundImage
+            ? Colors.white.withValues(alpha: 0.84)
+            : Colors.white,
+        surfaceBorder: hasBackgroundImage
+            ? Colors.white.withValues(alpha: 0.65)
+            : const Color(0xFFDCE8ED),
+        pillSurface: Colors.white.withValues(alpha: 0.88),
+        pillBorder: const Color(0xFF142129).withValues(alpha: 0.14),
+        placeholderBg: hasBackgroundImage
+            ? const Color(0xFFF0F5F8).withValues(alpha: 0.90)
+            : const Color(0xFFF0F5F8),
+        chipBackground: hasBackgroundImage
+            ? const Color(0xFFE4EEF2).withValues(alpha: 0.88)
+            : const Color(0xFFE4EEF2),
         textPrimary: const Color(0xFF142129),
         textSecondary: const Color(0xFF3E525E),
-        textMuted: const Color(0xFF6B7F8C),
+        textMuted: const Color(0xFF5D727F),
         accent: accent,
         goldAccent: const Color(0xFFC2832E),
         otherBarColor: const Color(0xFFCBD5DC),
+        scrimTop: Colors.white.withValues(alpha: 0.10),
+        scrimBottom: Colors.black.withValues(alpha: 0.14),
+        panelShadows: hasBackgroundImage
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : const [],
       );
     }
     return _ShareCardPalette(
       bgTop: const Color(0xFF131D24),
       bgBottom: const Color(0xFF0A1015),
-      outerBorder: const Color(0xFF243844),
-      surface: const Color(0xFF192630),
-      surfaceBorder: const Color(0xFF283C49),
-      placeholderBg: const Color(0xFF101920),
-      chipBackground: const Color(0xFF253744),
+      outerBorder: hasBackgroundImage
+          ? Colors.white.withValues(alpha: 0.22)
+          : const Color(0xFF243844),
+      surface: hasBackgroundImage
+          ? const Color(0xFF0E171E).withValues(alpha: 0.78)
+          : const Color(0xFF192630),
+      surfaceBorder: hasBackgroundImage
+          ? Colors.white.withValues(alpha: 0.16)
+          : const Color(0xFF283C49),
+      pillSurface: const Color(0xFF0E171E).withValues(alpha: 0.84),
+      pillBorder: Colors.white.withValues(alpha: 0.20),
+      placeholderBg: hasBackgroundImage
+          ? const Color(0xFF101920).withValues(alpha: 0.85)
+          : const Color(0xFF101920),
+      chipBackground: hasBackgroundImage
+          ? const Color(0xFF1F313D).withValues(alpha: 0.85)
+          : const Color(0xFF253744),
       textPrimary: const Color(0xFFF3F8FA),
-      textSecondary: const Color(0xFFC2D3DC),
-      textMuted: const Color(0xFF839BA8),
+      textSecondary: const Color(0xFFC8D9E2),
+      textMuted: const Color(0xFF93ABB8),
       accent: accent,
       goldAccent: const Color(0xFFE0A458),
       otherBarColor: const Color(0xFF475B67),
+      scrimTop: Colors.black.withValues(alpha: 0.16),
+      scrimBottom: Colors.black.withValues(alpha: 0.30),
+      panelShadows: hasBackgroundImage
+          ? [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.24),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ]
+          : const [],
     );
   }
 }

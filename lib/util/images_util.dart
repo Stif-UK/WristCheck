@@ -356,6 +356,75 @@ class ImagesUtil {
     );
   }
 
+  /// Crops [imageFile] to a locked custom [aspectRatio] (e.g. 4:5 or 9:16 for
+  /// shareable recap cards), returning the cropped [File] or `null` if cancelled.
+  static Future<File?> cropImageWithAspectRatio(
+    File imageFile, {
+    required CropAspectRatio aspectRatio,
+    int maxWidth = 1080,
+    int maxHeight = 1920,
+    int compressQuality = 88,
+  }) async {
+    return await BiometricLockWrapper.suppressLockDuring(() async {
+      final l10n = Get.context != null ? AppLocalizations.of(Get.context!) : null;
+      final String title = l10n?.cropImage ?? 'Crop Image';
+      final String cancelTitle = l10n?.cancel ?? 'Cancel';
+      final String doneTitle = l10n?.done ?? 'Done';
+
+      final cropped = await ImageCropper.platform.cropImage(
+        sourcePath: imageFile.path,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        aspectRatio: aspectRatio,
+        compressQuality: compressQuality,
+        compressFormat: ImageCompressFormat.jpg,
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: title,
+            lockAspectRatio: true,
+            hideBottomControls: false,
+          ),
+          IOSUiSettings(
+            title: title,
+            aspectRatioLockEnabled: true,
+            resetAspectRatioEnabled: false,
+            cancelButtonTitle: cancelTitle,
+            doneButtonTitle: doneTitle,
+          ),
+        ],
+      );
+      if (cropped == null) return null;
+      return File(cropped.path);
+    });
+  }
+
+  /// Picks a photo from [source] and immediately prompts the user to crop it to
+  /// [aspectRatio], returning both the original source file (for re-cropping if
+  /// the user changes aspect ratios) and the cropped file.
+  static Future<({File sourceFile, File croppedFile})?>
+      pickAndCropImageWithAspectRatio({
+    ImageSource source = ImageSource.gallery,
+    required CropAspectRatio aspectRatio,
+    int maxWidth = 1080,
+    int maxHeight = 1920,
+    int compressQuality = 88,
+  }) async {
+    return await BiometricLockWrapper.suppressLockDuring(() async {
+      final picked = await ImagePicker().pickImage(source: source);
+      if (picked == null) return null;
+      final sourceFile = File(picked.path);
+      final croppedFile = await cropImageWithAspectRatio(
+        sourceFile,
+        aspectRatio: aspectRatio,
+        maxWidth: maxWidth,
+        maxHeight: maxHeight,
+        compressQuality: compressQuality,
+      );
+      if (croppedFile == null) return null;
+      return (sourceFile: sourceFile, croppedFile: croppedFile);
+    });
+  }
+
   /// Ensures [file] is at or below [maxBytes] by downscaling and/or re-compressing
   /// as JPEG in a background isolate if necessary. Returns [file].
   static Future<File> ensureImageWithinSizeLimit(

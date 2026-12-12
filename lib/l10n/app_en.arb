@@ -1471,6 +1471,9 @@
     }
   },
   "aiRecapShareCopiedGenericMessage": "Wrist Recap copied to clipboard.",
+  "aiRecapSharePhotoBackgroundChip": "Photo background",
+  "aiRecapShareRecropBackgroundChip": "Re-crop photo",
+  "aiRecapSharePickPhotoErrorMessage": "Couldn't load the selected photo. Please try again.",
   "firstSyncAlertTitle": "Initial Cloud Sync",
   "firstSyncAlertBodyDownload": "Your watch records, accuracy measurements, and watch images are now being downloaded from the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
   "firstSyncAlertBodyUpload": "Your watch records, accuracy measurements, and watch images are now being uploaded to the cloud. Depending on the size of your collection, this first sync can take a few minutes.",
